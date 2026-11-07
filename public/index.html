@@ -140,7 +140,7 @@
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--line);
   }
@@ -193,11 +193,11 @@
   .header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
   .spacer { flex: 1; }
 
-  /* 顶部 4 栏 Metric 卡片 */
+  /* 顶部 4 栏紧凑型 KPI 卡片 (解决之前纵向留白过大的问题) */
   .stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    gap: 14px;
     margin-bottom: 20px;
   }
   @media(max-width: 1180px) { .stats { grid-template-columns: repeat(2, 1fr); } }
@@ -209,23 +209,25 @@
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 15px 16px;
+    padding: 12px 14px;
     position: relative;
     overflow: hidden;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 12px -1px rgba(0, 0, 0, 0.25);
   }
   .stat-card:hover {
     border-color: var(--line-light);
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 6px 18px -1px rgba(0, 0, 0, 0.35);
   }
-  .stat-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .stat-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
   .stat-card .k {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--dim);
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -236,33 +238,27 @@
   }
   .stat-card .k svg { opacity: 0.7; }
   .stat-card .v {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--txt);
-    word-break: break-all;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 0 6px;
+    line-height: 1.4;
+    min-height: 24px;
   }
-  .stat-card .v.mono { font-family: ui-monospace, Consolas, monospace; font-size: 17.5px; color: #67e8f9; }
-  .stat-sub {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.04);
-  }
+  .stat-card .v.mono { font-family: ui-monospace, Consolas, monospace; font-size: 16px; color: #67e8f9; }
 
   .lat-badge {
-    font-size: 11px;
+    font-size: 10.5px;
     padding: 2px 7px;
     border-radius: 999px;
-    font-weight: 500;
+    font-weight: 600;
     margin-left: auto;
+    flex: 0 0 auto;
   }
   .lat-badge.ok { background: rgba(16, 185, 129, 0.15); color: #34d399; }
   .lat-badge.mid { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
@@ -295,21 +291,19 @@
   .badge-reg.reg-auto { background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(59, 130, 246, 0.25)); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.4); }
   .badge-reg.reg-other { background: rgba(255, 255, 255, 0.08); color: var(--dim); border: 1px solid var(--line); }
 
-  /* 流量分道卡片专用样式 */
-  .stat-traffic { grid-column: span 1; }
+  /* 流量分道与监控专用面板 */
   .traffic-rates {
     background: rgba(10, 15, 26, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 8px;
-    padding: 6px 10px;
-    margin-top: 4px;
+    padding: 8px 12px;
   }
   .tsplit { font-variant-numeric: tabular-nums; font-size: 11.5px; }
-  .tsplit .tr { display: flex; align-items: center; gap: 6px; line-height: 1.65; }
+  .tsplit .tr { display: flex; align-items: center; gap: 6px; line-height: 1.7; }
   .tsplit .tr .k { flex: 0 0 28px; color: var(--dim); font-size: 11px; }
   .tsplit .tr .v { flex: 1; text-align: right; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; }
   .tsplit .tr .v b { color: var(--txt); font-weight: 600; }
-  .tsplit .tr.total { font-weight: 600; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 3px; margin-bottom: 2px; }
+  .tsplit .tr.total { font-weight: 600; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 4px; margin-bottom: 3px; }
   .tsplit .tr.total .k { color: var(--txt); }
   .tsplit .cur { width: 6px; height: 6px; border-radius: 50%; background: #64748b; flex: 0 0 auto; }
   .tsplit .dotd { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
@@ -320,19 +314,19 @@
     border-radius: 999px;
     overflow: hidden;
     background: rgba(255, 255, 255, 0.08);
-    margin: 6px 0 4px;
+    margin: 8px 0 4px;
   }
   .tsbar > i { display: block; height: 100%; transition: width 0.35s linear; }
   .tsbar > i.d { background: var(--ok); }
   .tsbar > i.p { background: var(--accent); }
-  .tstoday { font-size: 10.5px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
-  #spark { width: 100%; height: 38px; display: block; margin: 4px 0 2px; border-radius: 4px; }
-  .tslinks { display: flex; gap: 12px; font-size: 10.5px; margin-top: 4px; }
+  .tstoday { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 5px; }
+  #spark { width: 100%; height: 42px; display: block; margin: 6px 0 2px; border-radius: 4px; }
+  .tslinks { display: flex; gap: 14px; font-size: 11px; margin-top: 5px; }
   .tslinks a { color: #60a5fa; cursor: pointer; border-bottom: 1px dotted rgba(96, 165, 250, 0.4); transition: color 0.15s; }
   .tslinks a:hover, .tslinks a.on { color: #fff; border-bottom-color: #60a5fa; }
-  #connList { display: none; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 5px; max-height: 120px; overflow: auto; }
+  #connList { display: none; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; max-height: 130px; overflow: auto; }
   #connList.show { display: block; }
-  #connList .ci { display: flex; gap: 6px; font-size: 10.5px; line-height: 1.6; color: var(--dim); }
+  #connList .ci { display: flex; gap: 6px; font-size: 11px; line-height: 1.65; color: var(--dim); }
   #connList .ci .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
   #connList .ci .r { flex: 0 0 auto; color: var(--txt); }
 
@@ -752,28 +746,25 @@
     </div>
   </header>
 
-  <!-- 顶部 4 栏 Metric 卡片 -->
+  <!-- 顶部 4 栏紧凑型 KPI 卡片：高信息密度，统一无冗余留白 -->
   <div class="stats">
     <!-- 卡片 1: 当前节点 -->
     <div class="stat-card">
       <div class="stat-card-top">
         <span class="k">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
           当前出口节点
         </span>
+        <span class="badge-reg reg-other" style="font-size:10px;padding:1px 5px"><b id="nCount" style="color:var(--txt)">0</b> 个节点</span>
       </div>
       <div class="v" id="sCur">—</div>
-      <div class="stat-sub">
-        <span>节点总数: <b id="nCount" style="color:var(--txt)">0</b></span>
-        <span style="color:var(--dim)">分流自动就绪</span>
-      </div>
     </div>
 
     <!-- 卡片 2: 出口 IP -->
     <div class="stat-card">
       <div class="stat-card-top">
         <span class="k">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
           公网出口 IP
         </span>
         <button id="btnCopyIp" class="icon-btn-mini" title="点击复制 IP">
@@ -781,63 +772,30 @@
         </button>
       </div>
       <div class="v mono" id="sIp">—</div>
-      <div class="stat-sub">
-        <span>代理链路出口</span>
-        <span style="color:var(--dim)">每5轮智能探活</span>
-      </div>
     </div>
 
     <!-- 卡片 3: 网络延迟 -->
     <div class="stat-card">
       <div class="stat-card-top">
         <span class="k">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
           实时往返延迟
         </span>
+        <span style="font-size:10.5px;color:var(--muted)">gstatic</span>
       </div>
       <div class="v" id="sLat">—</div>
-      <div class="stat-sub">
-        <span>gstatic.com 握手探测</span>
-        <span style="color:var(--dim)">延迟 ≤ 200ms 为佳</span>
-      </div>
     </div>
 
-    <!-- 卡片 4: 运行与分道流量 -->
-    <div class="stat-card stat-traffic">
+    <!-- 卡片 4: 运行时长 -->
+    <div class="stat-card">
       <div class="stat-card-top">
         <span class="k">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-          运行时长 / 实时流量
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          服务运行时长
         </span>
-        <span class="v mono" id="sUp" style="font-size:13px;color:var(--dim)">—</span>
+        <span class="badge-reg reg-auto" id="cardModeBadge" style="font-size:10px;padding:1px 5px">TUN</span>
       </div>
-      <div class="traffic-rates">
-        <div class="tsplit">
-          <div class="tr total">
-            <span class="cur"></span><span class="k">总计</span>
-            <span class="v">↑<b id="tUp">0 B</b> ↓<b id="tDn">0 B</b></span>
-          </div>
-          <div class="tr">
-            <span class="dotd"></span><span class="k">直连</span>
-            <span class="v">↑<b id="dUp">0 B</b> ↓<b id="dDn">0 B</b></span>
-          </div>
-          <div class="tr">
-            <span class="dotp"></span><span class="k">代理</span>
-            <span class="v">↑<b id="pUp">0 B</b> ↓<b id="pDn">0 B</b></span>
-          </div>
-        </div>
-      </div>
-      <div class="tsbar" title="本秒 直连/代理 占比（不含 LAN·DNS·被拦等其它流量）">
-        <i class="d" id="barD" style="width:0"></i>
-        <i class="p" id="barP" style="width:0"></i>
-      </div>
-      <div class="tstoday" id="todayTxt">今日 直连 — / 代理 —</div>
-      <canvas id="spark" width="300" height="76"></canvas>
-      <div class="tslinks">
-        <a data-cls="direct">直连明细</a>
-        <a data-cls="proxy">代理明细</a>
-      </div>
-      <div id="connList"></div>
+      <div class="v mono" id="sUp" style="color:var(--txt)">—</div>
     </div>
   </div>
 
@@ -902,8 +860,47 @@
       </div>
     </div>
 
-    <!-- 右侧列：订阅、设置、日志 -->
+    <!-- 右侧列：流量分道监控、订阅、设置、日志 -->
     <div>
+      <!-- 实时流量与分道监控 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            实时流量与分道
+          </h2>
+          <span class="spacer"></span>
+          <span class="badge" id="trafficStatusBadge" style="font-size:11px;padding:2px 8px">直连 / 代理</span>
+        </div>
+        <div class="traffic-rates">
+          <div class="tsplit">
+            <div class="tr total">
+              <span class="cur"></span><span class="k">总计</span>
+              <span class="v">↑<b id="tUp">0 B</b> ↓<b id="tDn">0 B</b></span>
+            </div>
+            <div class="tr">
+              <span class="dotd"></span><span class="k">直连</span>
+              <span class="v">↑<b id="dUp">0 B</b> ↓<b id="dDn">0 B</b></span>
+            </div>
+            <div class="tr">
+              <span class="dotp"></span><span class="k">代理</span>
+              <span class="v">↑<b id="pUp">0 B</b> ↓<b id="pDn">0 B</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="tsbar" title="本秒 直连/代理 占比（不含 LAN·DNS·被拦等其它流量）">
+          <i class="d" id="barD" style="width:0"></i>
+          <i class="p" id="barP" style="width:0"></i>
+        </div>
+        <div class="tstoday" id="todayTxt">今日 直连 — / 代理 —</div>
+        <canvas id="spark" width="340" height="84"></canvas>
+        <div class="tslinks">
+          <a data-cls="direct">直连明细</a>
+          <a data-cls="proxy">代理明细</a>
+        </div>
+        <div id="connList"></div>
+      </div>
+
       <!-- 订阅管理 -->
       <div class="card">
         <div class="card-header">
@@ -1088,6 +1085,8 @@ async function refresh(){
   toggleBtn.className = S.running ? 'danger' : 'primary';
 
   $('#mode').value = st.settings.mode || 'system';
+  const curMode = (st.settings.mode || 'system').toUpperCase();
+  if ($('#cardModeBadge')) $('#cardModeBadge').textContent = curMode;
 
   // 当前节点显示
   const curName = st.current || '—';
