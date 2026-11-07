@@ -321,9 +321,62 @@
   .tsbar > i.p { background: var(--accent); }
   .tstoday { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 5px; }
   #spark { width: 100%; height: 42px; display: block; margin: 6px 0 2px; border-radius: 4px; }
-  .tslinks { display: flex; gap: 14px; font-size: 11px; margin-top: 5px; }
-  .tslinks a { color: #60a5fa; cursor: pointer; border-bottom: 1px dotted rgba(96, 165, 250, 0.4); transition: color 0.15s; }
-  .tslinks a:hover, .tslinks a.on { color: #fff; border-bottom-color: #60a5fa; font-weight: 600; }
+  /* 流量明细选项卡与展开面板 */
+  .conn-tab-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .conn-tab-btn {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--dim);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .conn-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--txt);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .conn-tab-btn.active.direct {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #34d399;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.12);
+  }
+  .conn-tab-btn.active.proxy {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.5);
+    color: #93c5fd;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.12);
+  }
+  .conn-tab-close {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--muted);
+    font-size: 11px;
+    border-radius: 5px;
+    padding: 3px 8px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+  .conn-tab-close:hover {
+    color: var(--txt);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
 
   /* 历史总共 / 实时明细 展开面板 */
   #connList {
@@ -333,36 +386,6 @@
     padding-top: 10px;
   }
   #connList.show { display: block; }
-  .conn-panel-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .conn-tab-btn {
-    padding: 4px 10px;
-    font-size: 11.5px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line);
-    color: var(--dim);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    transition: all 0.15s;
-  }
-  .conn-tab-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--txt); }
-  .conn-tab-btn.active.direct {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: rgba(16, 185, 129, 0.4);
-    color: #34d399;
-  }
-  .conn-tab-btn.active.proxy {
-    background: rgba(59, 130, 246, 0.15);
-    border-color: rgba(59, 130, 246, 0.4);
-    color: #93c5fd;
-  }
   .conn-summary-banner {
     background: rgba(10, 15, 26, 0.6);
     border: 1px solid rgba(255, 255, 255, 0.05);
@@ -407,12 +430,27 @@
     border-radius: 6px;
   }
   .conn-rows-wrap {
-    max-height: 240px;
+    max-height: 280px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding-right: 2px;
+    padding-right: 4px;
+    scroll-behavior: auto;
+  }
+  .conn-rows-wrap::-webkit-scrollbar {
+    width: 5px;
+  }
+  .conn-rows-wrap::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 3px;
+  }
+  .conn-rows-wrap::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+  }
+  .conn-rows-wrap::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
   }
   .hist-item {
     background: rgba(255, 255, 255, 0.02);
@@ -1050,9 +1088,14 @@
         </div>
         <div class="tstoday" id="todayTxt">今日 直连 — / 代理 —</div>
         <canvas id="spark" width="340" height="84"></canvas>
-        <div class="tslinks">
-          <a data-cls="direct">直连明细</a>
-          <a data-cls="proxy">代理明细</a>
+        <div class="conn-tab-bar" id="trafficTabs">
+          <button class="conn-tab-btn" data-cls="direct">
+            <span class="dotd"></span> 直连明细
+          </button>
+          <button class="conn-tab-btn" data-cls="proxy">
+            <span class="dotp"></span> 代理明细
+          </button>
+          <button class="conn-tab-close" id="btnCloseDetail" title="收起明细">✕ 收起</button>
         </div>
         <div id="connList"></div>
       </div>
@@ -1676,6 +1719,8 @@ let detailMode = 'history'; // 'history' (历史总共) | 'realtime' (实时活�
 let detailSearch = '';
 let latestTraffic = null;
 let seenConnDeltas = new Map(); // id -> { up, dn }
+let isUserScrollingConnList = false;
+let scrollReleaseTimer = null;
 
 const HIST_STORE_KEY = 'singbox_traffic_hosts_v2';
 function loadHostHistory() {
@@ -1742,7 +1787,7 @@ async function pollClashConnections() {
       }
     }
     saveHostHistory(hostHistory);
-    if (detailCls) renderDetailInspector();
+    if (detailCls) renderDetailInspector('poll');
   } catch (e) {
     // 忽略单次采集网络错误
   }
@@ -1790,53 +1835,12 @@ function paintSpark(hist){
   drawLine(x => x.du + x.dd, '#10b981', 'rgba(16, 185, 129, 0.2)');   // 直连 (绿)
 }
 
-function renderDetailInspector() {
+function ensureConnListFrame() {
   const box = $('#connList');
-  if (!detailCls) {
-    box.classList.remove('show');
-    box.innerHTML = '';
-    document.querySelectorAll('.tslinks a').forEach(a => a.classList.remove('on'));
-    return;
-  }
+  if (!box || box.querySelector('#connRowsWrap')) return;
 
-  box.classList.add('show');
-  document.querySelectorAll('.tslinks a').forEach(a => {
-    a.classList.toggle('on', a.dataset.cls === detailCls);
-  });
-
-  const isDir = detailCls === 'direct';
-  const clsName = isDir ? '直连' : '代理';
-
-  // 汇总数据 (从 latestTraffic.today 获取准确的今日历史累计)
-  const today = (latestTraffic && latestTraffic.today) || { direct: { up: 0, dn: 0 }, proxy: { up: 0, dn: 0 } };
-  const dTot = (today.direct.up || 0) + (today.direct.dn || 0);
-  const pTot = (today.proxy.up || 0) + (today.proxy.dn || 0);
-  const allTot = dTot + pTot;
-  const curStats = isDir ? today.direct : today.proxy;
-  const curTot = (curStats.up || 0) + (curStats.dn || 0);
-  const curPct = allTot > 0 ? ((curTot / allTot) * 100).toFixed(1) : '0.0';
-
-  let html = `
-    <div class="conn-panel-header">
-      <button class="conn-tab-btn ${isDir ? 'active direct' : ''}" data-setcls="direct">
-        <span class="dotd"></span> 直连明细
-      </button>
-      <button class="conn-tab-btn ${!isDir ? 'active proxy' : ''}" data-setcls="proxy">
-        <span class="dotp"></span> 代理明细
-      </button>
-      <button class="icon-btn-mini" id="btnCloseDetail" title="收起明细" style="margin-left:auto">✕</button>
-    </div>
-
-    <div class="conn-summary-banner">
-      <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--txt);margin-bottom:2px">
-        <span>今日${clsName}总计: ${fmtB(curTot)}</span>
-        <span style="color:${isDir?'#34d399':'#93c5fd'}">${curPct}% 占比</span>
-      </div>
-      <div style="color:var(--dim);font-size:11px">
-        ↑ 上传 <b>${fmtB(curStats.up || 0)}</b> · ↓ 下载 <b>${fmtB(curStats.dn || 0)}</b>
-      </div>
-    </div>
-
+  box.innerHTML = `
+    <div class="conn-summary-banner" id="connSummaryBanner"></div>
     <div class="conn-toolbar">
       <div class="conn-subtabs">
         <button class="conn-subtab ${detailMode === 'history' ? 'active' : ''}" data-mode="history">📊 历史总共</button>
@@ -1845,7 +1849,66 @@ function renderDetailInspector() {
       <input type="text" class="conn-search" id="detailSearchInput" placeholder="过滤域名/应用..." value="${esc(detailSearch)}">
       <button class="btn-sm" id="btnClearHostHist" title="清空已记录的历史域名列表" style="padding:2px 6px;font-size:10px">清空</button>
     </div>
+    <div class="conn-rows-wrap" id="connRowsWrap"></div>
   `;
+
+  // 绑定子模式切换 (历史总共 / 实时活动)
+  box.querySelectorAll('.conn-subtab').forEach(b => {
+    b.onclick = () => {
+      detailMode = b.dataset.mode;
+      box.querySelectorAll('.conn-subtab').forEach(s => s.classList.toggle('active', s.dataset.mode === detailMode));
+      renderDetailRows(true);
+    };
+  });
+
+  // 搜索过滤（不重构 DOM，维持输入焦点）
+  const inp = box.querySelector('#detailSearchInput');
+  if (inp) {
+    inp.oninput = (e) => {
+      detailSearch = e.target.value.trim();
+      renderDetailRows(true);
+    };
+  }
+
+  // 清空历史域名统计
+  const btnClear = box.querySelector('#btnClearHostHist');
+  if (btnClear) {
+    btnClear.onclick = () => {
+      if (confirm('确认清空当前的域名历史统计记录吗？')) {
+        hostHistory.direct = {};
+        hostHistory.proxy = {};
+        saveHostHistory(hostHistory);
+        renderDetailRows(true);
+        toast('已清空域名历史记录');
+      }
+    };
+  }
+
+  // 滚动监听与防抖：当用户下拉滚动时，暂停后台轮询刷新，防止拖动中被打断
+  const wrap = box.querySelector('#connRowsWrap');
+  if (wrap) {
+    wrap.addEventListener('scroll', () => {
+      isUserScrollingConnList = true;
+      clearTimeout(scrollReleaseTimer);
+      scrollReleaseTimer = setTimeout(() => {
+        isUserScrollingConnList = false;
+      }, 1200);
+    }, { passive: true });
+  }
+}
+
+function renderDetailRows(force = false) {
+  const box = $('#connList');
+  if (!detailCls || !box) return;
+  const wrap = box.querySelector('#connRowsWrap');
+  if (!wrap) return;
+
+  // 用户正在下拉浏览或拖拽滚动条时，暂缓后台刷新打扰
+  if (isUserScrollingConnList && !force) return;
+
+  const isDir = detailCls === 'direct';
+  const clsName = isDir ? '直连' : '代理';
+  let html = '';
 
   if (detailMode === 'history') {
     const bucket = isDir ? hostHistory.direct : hostHistory.proxy;
@@ -1857,13 +1920,12 @@ function renderDetailInspector() {
     list.sort((a, b) => b.total - a.total);
 
     if (!list.length) {
-      html += `<div style="text-align:center;padding:16px;color:var(--muted);font-size:11.5px">暂无${clsName}历史域名记录（正在采样中…）</div>`;
+      html = `<div style="text-align:center;padding:18px;color:var(--muted);font-size:11.5px">暂无${clsName}历史域名记录（正在采样中…）</div>`;
     } else {
       const maxVal = Math.max(1, list[0].total);
-      html += `<div class="conn-rows-wrap">`;
-      list.forEach((item, idx) => {
+      html = list.map((item, idx) => {
         const pct = Math.min(100, (item.total / maxVal) * 100).toFixed(0);
-        html += `
+        return `
           <div class="hist-item">
             <div class="hist-main">
               <span class="hist-rank">#${idx + 1}</span>
@@ -1880,8 +1942,7 @@ function renderDetailInspector() {
             </div>
           </div>
         `;
-      });
-      html += `</div>`;
+      }).join('');
     }
   } else {
     // 实时活动模式
@@ -1892,67 +1953,97 @@ function renderDetailInspector() {
       filtered = filtered.filter(r => (r.host||'').toLowerCase().includes(q) || (r.proc||'').toLowerCase().includes(q));
     }
     if (!filtered.length) {
-      html += `<div style="text-align:center;padding:16px;color:var(--muted);font-size:11.5px">本秒无活动传输连接</div>`;
+      html = `<div style="text-align:center;padding:18px;color:var(--muted);font-size:11.5px">本秒无活动传输连接</div>`;
     } else {
-      html += `<div class="conn-rows-wrap">`;
-      filtered.forEach(r => {
-        html += `
-          <div class="hist-item">
-            <div class="hist-main">
-              <span class="hist-host" title="${esc(r.host || '—')}">${esc(r.host || '—')}</span>
-              ${r.proc ? `<span class="hist-proc">${esc(r.proc)}</span>` : ''}
-              <span class="hist-total" style="color:${isDir?'#34d399':'#60a5fa'}">↓ ${fmtB(r.dn)}/s</span>
-            </div>
-            <div class="hist-sub">
-              <span>↑ ${fmtB(r.up)}/s · 本秒活动</span>
-            </div>
+      html = filtered.map(r => `
+        <div class="hist-item">
+          <div class="hist-main">
+            <span class="hist-host" title="${esc(r.host || '—')}">${esc(r.host || '—')}</span>
+            ${r.proc ? `<span class="hist-proc">${esc(r.proc)}</span>` : ''}
+            <span class="hist-total" style="color:${isDir?'#34d399':'#60a5fa'}">↓ ${fmtB(r.dn)}/s</span>
           </div>
-        `;
-      });
-      html += `</div>`;
+          <div class="hist-sub">
+            <span>↑ ${fmtB(r.up)}/s · 本秒活动</span>
+          </div>
+        </div>
+      `).join('');
     }
   }
 
-  box.innerHTML = html;
-
-  // 绑定事件
-  box.querySelectorAll('[data-setcls]').forEach(b => {
-    b.onclick = () => { detailCls = b.dataset.setcls; renderDetailInspector(); };
-  });
-  box.querySelectorAll('[data-mode]').forEach(b => {
-    b.onclick = () => { detailMode = b.dataset.mode; renderDetailInspector(); };
-  });
-  const inp = box.querySelector('#detailSearchInput');
-  if (inp) {
-    inp.oninput = (e) => {
-      detailSearch = e.target.value.trim();
-      renderDetailInspector();
-      const newInp = box.querySelector('#detailSearchInput');
-      if (newInp) { newInp.focus(); newInp.selectionStart = newInp.selectionEnd = newInp.value.length; }
-    };
-  }
-  const btnClose = box.querySelector('#btnCloseDetail');
-  if (btnClose) {
-    btnClose.onclick = () => { detailCls = ''; renderDetailInspector(); };
-  }
-  const btnClear = box.querySelector('#btnClearHostHist');
-  if (btnClear) {
-    btnClear.onclick = () => {
-      if (confirm('确认清空当前的域名历史统计记录吗？')) {
-        hostHistory.direct = {};
-        hostHistory.proxy = {};
-        saveHostHistory(hostHistory);
-        renderDetailInspector();
-        toast('已清空域名历史记录');
-      }
-    };
+  // 严格比对内容：未变化时绝不触碰 DOM，变化时精准保留当前滚动高度
+  if (wrap.innerHTML !== html) {
+    const prevScrollTop = wrap.scrollTop;
+    wrap.innerHTML = html;
+    wrap.scrollTop = prevScrollTop;
   }
 }
 
+function renderDetailInspector(source = 'manual') {
+  const box = $('#connList');
+  const tabs = document.querySelectorAll('#trafficTabs .conn-tab-btn');
+  const btnClose = $('#btnCloseDetail');
+
+  tabs.forEach(btn => {
+    const c = btn.dataset.cls;
+    btn.classList.toggle('active', c === detailCls);
+    btn.classList.toggle('direct', c === 'direct' && detailCls === 'direct');
+    btn.classList.toggle('proxy', c === 'proxy' && detailCls === 'proxy');
+  });
+  if (btnClose) btnClose.style.display = detailCls ? 'inline-flex' : 'none';
+
+  if (!detailCls) {
+    box.classList.remove('show');
+    box.innerHTML = '';
+    return;
+  }
+
+  box.classList.add('show');
+  ensureConnListFrame();
+
+  // 更新模式按钮高亮
+  box.querySelectorAll('.conn-subtab').forEach(s => {
+    s.classList.toggle('active', s.dataset.mode === detailMode);
+  });
+
+  // 更新总计统计横幅
+  const isDir = detailCls === 'direct';
+  const clsName = isDir ? '直连' : '代理';
+  const today = (latestTraffic && latestTraffic.today) || { direct: { up: 0, dn: 0 }, proxy: { up: 0, dn: 0 } };
+  const dTot = (today.direct.up || 0) + (today.direct.dn || 0);
+  const pTot = (today.proxy.up || 0) + (today.proxy.dn || 0);
+  const allTot = dTot + pTot;
+  const curStats = isDir ? today.direct : today.proxy;
+  const curTot = (curStats.up || 0) + (curStats.dn || 0);
+  const curPct = allTot > 0 ? ((curTot / allTot) * 100).toFixed(1) : '0.0';
+
+  const banner = box.querySelector('#connSummaryBanner');
+  if (banner) {
+    banner.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--txt);margin-bottom:2px">
+        <span>今日${clsName}总计: ${fmtB(curTot)}</span>
+        <span style="color:${isDir?'#34d399':'#93c5fd'}">${curPct}% 占比</span>
+      </div>
+      <div style="color:var(--dim);font-size:11px">
+        ↑ 上传 <b>${fmtB(curStats.up || 0)}</b> · ↓ 下载 <b>${fmtB(curStats.dn || 0)}</b>
+      </div>
+    `;
+  }
+
+  // 若仅是 1秒 SSE 流量推送且当前在历史总共模式下，只更新上方今日总计横幅，绝不重刷列表
+  if (source === 'sse_banner_only') return;
+
+  renderDetailRows(source === 'manual');
+}
+
 function paintConns(d){
-  // 保持对旧签名的兼容并触发新版明细面板
   latestTraffic = d;
-  if (detailCls) renderDetailInspector();
+  if (detailCls) {
+    if (detailMode === 'history') {
+      renderDetailInspector('sse_banner_only');
+    } else {
+      renderDetailInspector('tick');
+    }
+  }
 }
 
 function paintSplit(d){
@@ -2002,13 +2093,21 @@ function traffic(){
   } catch { legacyTraffic(); }
 }
 
-document.querySelectorAll('.tslinks a').forEach(a => {
-  a.onclick = () => {
-    detailCls = (detailCls === a.dataset.cls) ? '' : a.dataset.cls;
-    pollClashConnections();
-    renderDetailInspector();
+document.querySelectorAll('#trafficTabs .conn-tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    const cls = btn.dataset.cls;
+    detailCls = (detailCls === cls) ? '' : cls;
+    if (detailCls) pollClashConnections();
+    renderDetailInspector('manual');
   };
 });
+const btnCloseDetail = $('#btnCloseDetail');
+if (btnCloseDetail) {
+  btnCloseDetail.onclick = () => {
+    detailCls = '';
+    renderDetailInspector('manual');
+  };
+}
 
 refresh(); loadLogs(); loadPresets(); traffic();
 pollClashConnections();
