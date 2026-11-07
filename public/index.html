@@ -3,217 +3,917 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>sing-box 控制面板</title>
 <style>
-  :root{
-    --bg:#0d1017; --panel:#151a23; --panel2:#1b2130; --line:#252d3d;
-    --txt:#e6ebf5; --dim:#8b98ad; --accent:#4f8cff; --ok:#22c55e;
-    --warn:#f59e0b; --bad:#ef4444; --radius:12px;
+  :root {
+    color-scheme: dark;
+    --bg: #090d16;
+    --bg-mesh: radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.25) 0px, transparent 45%),
+               radial-gradient(at 100% 0%, rgba(6, 95, 70, 0.18) 0px, transparent 45%),
+               radial-gradient(at 50% 100%, rgba(15, 23, 42, 0.6) 0px, transparent 60%);
+    --card: rgba(17, 24, 39, 0.75);
+    --card-hover: rgba(22, 31, 50, 0.88);
+    --card-subtle: rgba(24, 33, 53, 0.65);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-light: rgba(255, 255, 255, 0.15);
+    --txt: #f1f5f9;
+    --dim: #94a3b8;
+    --muted: #64748b;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-glow: rgba(59, 130, 246, 0.25);
+    --cyan: #06b6d4;
+    --ok: #10b981;
+    --ok-glow: rgba(16, 185, 129, 0.25);
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --bad-bg: rgba(239, 68, 68, 0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+    accent-color: var(--accent);
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);
-    font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
-  button{font:inherit;cursor:pointer;border:none;border-radius:8px;padding:8px 14px;
-    background:var(--panel2);color:var(--txt);transition:.15s}
-  button:hover{background:#242c3d}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  button.primary{background:var(--accent);color:#fff}
-  button.primary:hover{background:#3d78eb}
-  button.danger{background:#3a1d20;color:#ff8b8b}
-  input,select{font:inherit;background:#0f141d;color:var(--txt);border:1px solid var(--line);
-    border-radius:8px;padding:8px 10px;outline:none;width:100%}
-  input:focus,select:focus{border-color:var(--accent)}
-  .wrap{max-width:1280px;margin:0 auto;padding:18px}
-  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
-  h1 small{font-weight:400;color:var(--dim);font-size:12px;margin-left:8px}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
-    font-size:12px;background:var(--panel2);color:var(--dim)}
-  .badge.run{background:rgba(34,197,94,.14);color:#4ade80}
-  .badge.stop{background:rgba(239,68,68,.14);color:#f87171}
-  .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-  .spacer{flex:1}
-  .grid{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
-  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-  .card h2{font-size:13px;margin:0 0 12px;color:var(--dim);font-weight:600;
-    letter-spacing:.6px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
-  .card h2 .spacer{flex:1}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
-  .stat .k{font-size:11px;color:var(--dim);letter-spacing:.5px;text-transform:uppercase}
-  .stat .v{font-size:17px;font-weight:600;margin-top:4px;word-break:break-all}
-  .stat .v.mono{font-family:ui-monospace,Consolas,monospace;font-size:15px}
-  .node{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;
-    border:1px solid transparent}
-  .node:hover{background:var(--panel2)}
-  .node.sel{background:rgba(79,140,255,.12);border-color:rgba(79,140,255,.45)}
-  .node .bar{width:4px;height:26px;border-radius:2px;background:#39435a;flex:0 0 auto}
-  .node .bar.ok{background:var(--ok)} .node .bar.mid{background:var(--warn)} .node .bar.bad{background:var(--bad)}
-  .node .meta{flex:1;min-width:0}
-  .node .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .node .ad{font-size:11px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .node .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:#232b3a;color:#93a4bf;flex:0 0 auto}
-  .node .lat{font-size:12px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;flex:0 0 auto}
-  .lat.ok{color:var(--ok)} .lat.mid{color:var(--warn)} .lat.bad{color:var(--bad)}
-  .node .x{opacity:0;font-size:11px;padding:3px 7px;background:#2a1a1d;color:#ff9b9b;flex:0 0 auto}
-  .node:hover .x{opacity:1}
-  .list{max-height:min(58vh,620px);overflow:auto;margin:-4px}
-  .list::-webkit-scrollbar{width:8px}
-  .list::-webkit-scrollbar-thumb{background:#2b3448;border-radius:4px}
-  .row{display:flex;gap:8px;margin-bottom:10px}
-  .row>*{min-width:0}
-  .lbl{font-size:11px;color:var(--dim);margin-bottom:5px;display:block}
-  .logs{height:230px;overflow:auto;background:#0a0d13;border:1px solid var(--line);
-    border-radius:9px;padding:9px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#9fb0c8;white-space:pre-wrap}
-  .logs .e{color:#ff8f8f} .logs .w{color:#f3c26b} .logs .n{color:#6b7280;cursor:pointer}
-  .kv{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:var(--dim)}
-  .kv b{color:var(--txt);font-weight:500}
-  .progress{height:5px;background:#20283a;border-radius:3px;overflow:hidden;margin:6px 0}
-  .progress>i{display:block;height:100%;background:linear-gradient(90deg,#4f8cff,#22c55e)}
-  .hint{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e2634;
-    border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-size:13px;opacity:0;
-    transition:.25s;pointer-events:none;z-index:99}
-  .toast.show{opacity:1;bottom:34px}
-  .toast.bad{border-color:#58222a;color:#ffb0b0}
-  .traffic{font-variant-numeric:tabular-nums;font-size:12px;color:var(--dim)}
-  .traffic b{color:var(--txt)}
-  /* 直连 / 代理 分道流量 */
-  .tsplit{margin-top:5px;font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim)}
-  .tsplit .tr{display:flex;align-items:center;gap:6px;line-height:1.75}
-  .tsplit .tr .k{flex:0 0 28px;color:var(--dim)}
-  .tsplit .tr .v{flex:1;text-align:right;white-space:nowrap;font-family:ui-monospace,Consolas,monospace}
-  .tsplit .tr .v b{color:var(--txt);font-weight:500}
-  .tsplit .tr.total{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:3px}
-  .tsplit .tr.total .k{color:var(--txt)}
-  .tsplit .cur{width:7px;height:7px;border-radius:50%;background:#6b7280;flex:0 0 auto}
-  .tsplit .dotd{width:7px;height:7px;border-radius:50%;background:#22c55e;flex:0 0 auto}
-  .tsplit .dotp{width:7px;height:7px;border-radius:50%;background:#4f8cff;flex:0 0 auto}
-  .tsbar{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#20283a;margin:7px 0 4px}
-  .tsbar>i{display:block;height:100%;transition:width .35s linear}
-  .tsbar>i.d{background:#22c55e} .tsbar>i.p{background:#4f8cff}
-  .tstoday{font-size:10.5px;color:var(--dim);line-height:1.6}
-  #spark{width:100%;height:38px;display:block;margin:4px 0 2px}
-  .tslinks{display:flex;gap:12px;font-size:10.5px;margin-top:1px}
-  .tslinks a{color:#7aa7ff;cursor:pointer;border-bottom:1px dotted #3d5a8a}
-  .tslinks a.on{color:#fff;border-color:#7aa7ff}
-  #connList{display:none;margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
-  #connList.show{display:block}
-  #connList .ci{display:flex;gap:6px;font-size:10.5px;line-height:1.7;color:var(--dim)}
-  #connList .ci .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c3cfe3}
-  #connList .ci .r{flex:0 0 auto;color:var(--txt)}
-  /* 预设节点 */
-  .plist{display:flex;flex-direction:column;gap:6px}
-  .pitem{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;
-    background:var(--panel2);border:1px solid transparent;font-size:13px}
-  .pitem.on{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.09)}
-  .pitem.dead{opacity:.62}
-  .pitem .pnum{width:18px;text-align:center;font-size:11px;color:var(--dim);flex:0 0 auto}
-  .pitem .pname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pitem .pstat{font-size:11px;font-variant-numeric:tabular-nums;flex:0 0 auto}
-  .pstat.ok{color:var(--ok)} .pstat.mid{color:var(--warn)} .pstat.bad{color:var(--bad)}
-  .pitem button{padding:2px 7px;font-size:11px;border-radius:6px}
-  .pempty{font-size:12px;color:var(--dim);padding:10px;text-align:center;
-    border:1px dashed var(--line);border-radius:8px}
-  .phint{font-size:11px;color:var(--dim);margin-top:9px;line-height:1.65}
-  .node .p{opacity:0;font-size:11px;padding:3px 7px;background:#14251a;color:#7ee2a8;flex:0 0 auto}
-  .node:hover .p{opacity:1}
-  /* 全局任务条：任何需要等待的操作都会在这里显示进度与已耗时，避免用户看着按钮干等 */
-  #taskbar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;gap:9px;
-    height:0;overflow:hidden;padding:0 14px;font-size:13px;color:#fff;
-    background:linear-gradient(90deg,#1d4ed8,#0891b2);box-shadow:0 2px 10px rgba(0,0,0,.35);
-    transition:height .16s ease}
-  #taskbar.on{height:36px}
-  #taskbar .spin{width:13px;height:13px;flex:0 0 auto;border:2px solid rgba(255,255,255,.35);
-    border-top-color:#fff;border-radius:50%;animation:tspin .7s linear infinite}
-  @keyframes tspin{to{transform:rotate(360deg)}}
-  #taskLabel{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #taskHint{opacity:.82;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #taskTime{margin-left:auto;font-variant-numeric:tabular-nums;opacity:.95;font-size:12px;flex:0 0 auto}
-  /* 任务条出现时把内容整体下推，避免盖住顶部的状态徽标 */
-  body.busy .wrap{padding-top:54px}
-  .wrap{transition:padding-top .16s ease}
-  body.busy button:disabled{opacity:.55;cursor:progress}
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: var(--bg-mesh);
+    background-attachment: fixed;
+    color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 13.5px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* 滚动条美化 */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+  /* 基础按钮与输入控件 */
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 7px 13px;
+    background: var(--card-subtle);
+    color: var(--txt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 500;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--line-light);
+    transform: translateY(-1px);
+  }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  button.primary {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border-color: rgba(96, 165, 250, 0.4);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+  }
+  button.primary:hover {
+    background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.5);
+  }
+  button.danger {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(185, 28, 28, 0.3));
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+  button.danger:hover {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(185, 28, 28, 0.45));
+    border-color: rgba(239, 68, 68, 0.6);
+  }
+
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+  .icon-btn-mini {
+    padding: 3px 6px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--dim);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .icon-btn-mini:hover { background: rgba(255, 255, 255, 0.1); color: #67e8f9; transform: none; }
+
+  input, select {
+    font: inherit;
+    background: rgba(10, 15, 26, 0.7);
+    color: var(--txt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 7px 11px;
+    outline: none;
+    width: 100%;
+    transition: all 0.15s ease;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+    background: rgba(15, 23, 42, 0.9);
+  }
+  select { cursor: pointer; }
+
+  /* 页面容器 */
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 24px; transition: padding-top 0.2s ease; }
+
+  /* 顶栏 Header */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #06b6d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 12px rgba(59, 130, 246, 0.45);
+  }
+  .brand-logo svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { font-size: 18.5px; margin: 0; font-weight: 600; letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+  h1 small { font-weight: 500; color: var(--muted); font-size: 11px; background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px; }
+
+  .header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--card-subtle);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    transition: all 0.2s ease;
+  }
+  .badge.run {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #34d399;
+  }
+  .badge.stop {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .badge.run .dot { box-shadow: 0 0 8px #34d399; animation: pulseGlow 2s infinite ease-in-out; }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.2); }
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .spacer { flex: 1; }
+
+  /* 顶部 4 栏 Metric 卡片 */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media(max-width: 1180px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  @media(max-width: 680px) { .stats { grid-template-columns: 1fr; } }
+
+  .stat-card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .stat-card:hover {
+    border-color: var(--line-light);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.4);
+  }
+  .stat-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .stat-card .k {
+    font-size: 11.5px;
+    color: var(--dim);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-card .k svg { opacity: 0.7; }
+  .stat-card .v {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--txt);
+    word-break: break-all;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 6px;
+  }
+  .stat-card .v.mono { font-family: ui-monospace, Consolas, monospace; font-size: 17.5px; color: #67e8f9; }
+  .stat-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .lat-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 500;
+    margin-left: auto;
+  }
+  .lat-badge.ok { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .lat-badge.mid { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .lat-badge.bad { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+  /* 地区专属徽章 (解决 Windows 无彩色国旗 Emoji 问题) */
+  .badge-reg {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: ui-monospace, Consolas, -apple-system, sans-serif;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    line-height: 1.1;
+  }
+  .badge-reg.reg-jp { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.28); }
+  .badge-reg.reg-us { background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.28); }
+  .badge-reg.reg-hk { background: rgba(245, 158, 11, 0.14); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.28); }
+  .badge-reg.reg-sg { background: rgba(16, 185, 129, 0.14); color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.28); }
+  .badge-reg.reg-tw { background: rgba(6, 182, 212, 0.14); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.28); }
+  .badge-reg.reg-kr { background: rgba(139, 92, 246, 0.14); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.28); }
+  .badge-reg.reg-uk { background: rgba(99, 102, 241, 0.14); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.28); }
+  .badge-reg.reg-de { background: rgba(234, 179, 8, 0.14); color: #fef08a; border: 1px solid rgba(234, 179, 8, 0.28); }
+  .badge-reg.reg-ca { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.28); }
+  .badge-reg.reg-au { background: rgba(20, 184, 166, 0.14); color: #99f6e4; border: 1px solid rgba(20, 184, 166, 0.28); }
+  .badge-reg.reg-auto { background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(59, 130, 246, 0.25)); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.4); }
+  .badge-reg.reg-other { background: rgba(255, 255, 255, 0.08); color: var(--dim); border: 1px solid var(--line); }
+
+  /* 流量分道卡片专用样式 */
+  .stat-traffic { grid-column: span 1; }
+  .traffic-rates {
+    background: rgba(10, 15, 26, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-top: 4px;
+  }
+  .tsplit { font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .tsplit .tr { display: flex; align-items: center; gap: 6px; line-height: 1.65; }
+  .tsplit .tr .k { flex: 0 0 28px; color: var(--dim); font-size: 11px; }
+  .tsplit .tr .v { flex: 1; text-align: right; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; }
+  .tsplit .tr .v b { color: var(--txt); font-weight: 600; }
+  .tsplit .tr.total { font-weight: 600; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 3px; margin-bottom: 2px; }
+  .tsplit .tr.total .k { color: var(--txt); }
+  .tsplit .cur { width: 6px; height: 6px; border-radius: 50%; background: #64748b; flex: 0 0 auto; }
+  .tsplit .dotd { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+  .tsplit .dotp { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+  .tsbar {
+    display: flex;
+    height: 5px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 6px 0 4px;
+  }
+  .tsbar > i { display: block; height: 100%; transition: width 0.35s linear; }
+  .tsbar > i.d { background: var(--ok); }
+  .tsbar > i.p { background: var(--accent); }
+  .tstoday { font-size: 10.5px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+  #spark { width: 100%; height: 38px; display: block; margin: 4px 0 2px; border-radius: 4px; }
+  .tslinks { display: flex; gap: 12px; font-size: 10.5px; margin-top: 4px; }
+  .tslinks a { color: #60a5fa; cursor: pointer; border-bottom: 1px dotted rgba(96, 165, 250, 0.4); transition: color 0.15s; }
+  .tslinks a:hover, .tslinks a.on { color: #fff; border-bottom-color: #60a5fa; }
+  #connList { display: none; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 5px; max-height: 120px; overflow: auto; }
+  #connList.show { display: block; }
+  #connList .ci { display: flex; gap: 6px; font-size: 10.5px; line-height: 1.6; color: var(--dim); }
+  #connList .ci .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
+  #connList .ci .r { flex: 0 0 auto; color: var(--txt); }
+
+  /* 主栅格布局 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media(max-width: 1040px) { .grid { grid-template-columns: 1fr; } }
+
+  /* 通用 Card 卡片 */
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
+    margin-bottom: 20px;
+    transition: border-color 0.18s ease;
+  }
+  .card:hover { border-color: rgba(255, 255, 255, 0.12); }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 13.5px;
+    margin: 0;
+    color: var(--txt);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .badge { font-size: 11px; padding: 1px 7px; }
+
+  /* 搜索栏与过滤器 */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    position: relative;
+    flex: 1;
+    min-width: 180px;
+  }
+  .search-box input {
+    padding-left: 32px;
+    font-size: 12.5px;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 8px;
+  }
+  .search-box .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .filter-pills { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+
+  /* 现代开关 Switch */
+  .switch-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .switch-lbl input { display: none; }
+  .switch-track {
+    width: 32px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    position: relative;
+    transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    flex: 0 0 32px;
+  }
+  .switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .switch-lbl input:checked + .switch-track {
+    background: var(--ok);
+  }
+  .switch-lbl input:checked + .switch-track .switch-thumb {
+    transform: translateX(14px);
+  }
+
+  /* 节点列表 */
+  .list {
+    max-height: min(60vh, 640px);
+    overflow: auto;
+    margin: -4px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .node {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--line);
+    transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+  }
+  .node:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--line-light);
+    transform: translateX(2px);
+  }
+  .node.sel {
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.14), rgba(59, 130, 246, 0.04));
+    border-color: rgba(59, 130, 246, 0.5);
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.15);
+  }
+  .node .bar {
+    width: 3.5px;
+    height: 28px;
+    border-radius: 999px;
+    background: #334155;
+    flex: 0 0 auto;
+  }
+  .node .bar.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok-glow); }
+  .node .bar.mid { background: var(--warn); }
+  .node .bar.bad { background: var(--bad); }
+
+  .node .meta { flex: 1; min-width: 0; }
+  .node .nm { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--txt); }
+  .node .ad { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  .node .tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--dim);
+    font-weight: 500;
+    text-transform: uppercase;
+    flex: 0 0 auto;
+  }
+  .node .lat {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    min-width: 54px;
+    text-align: right;
+    flex: 0 0 auto;
+    font-weight: 500;
+  }
+  .lat.ok { color: var(--ok); }
+  .lat.mid { color: var(--warn); }
+  .lat.bad { color: var(--bad); }
+
+  .node-actions { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+  .node .p, .node .x {
+    opacity: 0.25;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: none;
+    box-shadow: none;
+    transition: opacity 0.15s, background 0.15s, transform 0.15s;
+    flex: 0 0 auto;
+    font-weight: 600;
+  }
+  .node .p { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .node .p:hover { background: rgba(16, 185, 129, 0.3); transform: scale(1.08); }
+  .node .x { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  .node .x:hover { background: rgba(239, 68, 68, 0.3); transform: scale(1.08); }
+  .node:hover .p, .node:hover .x { opacity: 1; }
+
+  /* 预设节点管理 */
+  .plist { display: flex; flex-direction: column; gap: 6px; }
+  .pitem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--card-subtle);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    transition: all 0.15s ease;
+  }
+  .pitem:hover { border-color: var(--line-light); }
+  .pitem.on {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .pitem.dead { opacity: 0.6; }
+  .pitem .pnum {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--dim);
+    flex: 0 0 auto;
+  }
+  .pitem .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .pitem .pstat { font-size: 11px; font-variant-numeric: tabular-nums; flex: 0 0 auto; font-weight: 500; }
+  .pstat.ok { color: var(--ok); }
+  .pstat.mid { color: var(--warn); }
+  .pstat.bad { color: var(--bad); }
+  .pitem button { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+  .pempty {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 16px;
+    text-align: center;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
+  .phint { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+
+  /* 订阅卡片与用量进度条 */
+  .sub-stats {
+    background: rgba(10, 15, 26, 0.5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-top: 12px;
+  }
+  .kv { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; color: var(--dim); }
+  .kv b { color: var(--txt); font-weight: 500; }
+  .progress {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 0 10px;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #06b6d4, #10b981);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  /* 内核日志卡片 */
+  .terminal-card .card-header { margin-bottom: 10px; }
+  .terminal-dots { display: flex; align-items: center; gap: 5px; }
+  .terminal-dots .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .terminal-dots .dot.red { background: #ef4444; }
+  .terminal-dots .dot.yellow { background: #f59e0b; }
+  .terminal-dots .dot.green { background: #10b981; }
+
+  .logs {
+    height: 250px;
+    overflow: auto;
+    background: #080b12;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font: 11.5px/1.65 ui-monospace, Consolas, "SF Mono", monospace;
+    color: #94a3b8;
+    white-space: pre-wrap;
+  }
+  .logs .e { color: #f87171; }
+  .logs .w { color: #fcd34d; }
+  .logs .n { color: #64748b; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .logs .n:hover { color: #94a3b8; }
+
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .row > * { min-width: 0; }
+  .lbl { font-size: 11px; color: var(--dim); margin-bottom: 5px; display: block; font-weight: 500; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  /* 全局任务条 (Dynamic Island 风格) */
+  #taskbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    height: 0;
+    overflow: hidden;
+    background: linear-gradient(90deg, #1d4ed8, #0ea5e9, #10b981);
+    background-size: 200% 200%;
+    animation: taskGrad 4s ease infinite;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    transition: height 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes taskGrad {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  #taskbar.on { height: 38px; }
+  .taskbar-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    height: 100%;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #fff;
+  }
+  .taskbar-inner .spin {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: tspin 0.7s linear infinite;
+  }
+  @keyframes tspin { to { transform: rotate(360deg); } }
+  #taskLabel { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #taskHint { opacity: 0.85; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #taskTime { margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.95; font-size: 12px; flex: 0 0 auto; font-family: ui-monospace, Consolas, monospace; }
+
+  body.busy .wrap { padding-top: 58px; }
+  body.busy button:disabled { opacity: 0.55; cursor: progress; }
+
+  /* 浮动 Toast 消息 */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(17, 24, 39, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line-light);
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--txt);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10000;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; background: rgba(30, 15, 20, 0.95); }
 </style>
 </head>
 <body>
-<div id="taskbar"><i class="spin"></i><span id="taskLabel"></span><span id="taskHint"></span><span id="taskTime"></span></div>
+
+<div id="taskbar">
+  <div class="taskbar-inner">
+    <i class="spin"></i>
+    <span id="taskLabel"></span>
+    <span id="taskHint"></span>
+    <span id="taskTime"></span>
+  </div>
+</div>
+
 <div class="wrap">
   <header>
-    <h1>sing-box 面板 <small id="ver"></small></h1>
-    <span class="badge" id="state"><span class="dot"></span>加载中</span>
-    <span class="badge" id="dnsState" title="dnsproxy 双实例：127.0.0.1 境外 DoH / 127.0.0.2 国内 DoH（由面板托管）"><span class="dot"></span>DNS</span>
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+      </div>
+      <h1>sing-box 控制面板 <small id="ver"></small></h1>
+    </div>
+
+    <div class="header-badges">
+      <span class="badge" id="state"><span class="dot"></span>加载中</span>
+      <span class="badge" id="dnsState" title="dnsproxy 双实例：127.0.0.1 境外 DoH / 127.0.0.2 国内 DoH（由面板托管）"><span class="dot"></span>DNS</span>
+    </div>
+
     <div class="spacer"></div>
-    <select id="mode" style="width:132px" title="入站模式">
-      <option value="system">系统代理</option>
-      <option value="tun">TUN 全接管</option>
-      <option value="local">仅本地端口</option>
-    </select>
-    <button id="btnToggle" class="primary">启动</button>
-    <button id="btnTest">测速</button>
+
+    <div class="header-actions">
+      <select id="mode" style="width:130px" title="入站模式">
+        <option value="system">系统代理</option>
+        <option value="tun">TUN 全接管</option>
+        <option value="local">仅本地端口</option>
+      </select>
+      <button id="btnToggle" class="primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        启动
+      </button>
+      <button id="btnTest">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+        测速
+      </button>
+    </div>
   </header>
 
+  <!-- 顶部 4 栏 Metric 卡片 -->
   <div class="stats">
-    <div class="stat"><div class="k">当前节点</div><div class="v" id="sCur">—</div></div>
-    <div class="stat"><div class="k">出口 IP</div><div class="v mono" id="sIp">—</div></div>
-    <div class="stat"><div class="k">延迟</div><div class="v" id="sLat">—</div></div>
-    <div class="stat"><div class="k">运行 / 直连·代理</div><div class="v mono" id="sUp">—</div>
-      <div class="tsplit">
-        <div class="tr total"><span class="cur"></span><span class="k">总计</span>
-          <span class="v">↑<b id="tUp">0 B</b> ↓<b id="tDn">0 B</b></span></div>
-        <div class="tr"><span class="dotd"></span><span class="k">直连</span>
-          <span class="v">↑<b id="dUp">0 B</b> ↓<b id="dDn">0 B</b></span></div>
-        <div class="tr"><span class="dotp"></span><span class="k">代理</span>
-          <span class="v">↑<b id="pUp">0 B</b> ↓<b id="pDn">0 B</b></span></div>
-        <div class="tsbar" title="本秒 直连/代理 占比（不含 LAN·DNS·被拦等其它流量）">
-          <i class="d" id="barD" style="width:0"></i><i class="p" id="barP" style="width:0"></i></div>
-        <div class="tstoday" id="todayTxt">今日 直连 — / 代理 —</div>
-        <canvas id="spark" width="300" height="76"></canvas>
-        <div class="tslinks"><a data-cls="direct">直连明细</a><a data-cls="proxy">代理明细</a></div>
-        <div id="connList"></div>
-      </div></div>
-  </div>
-
-  <div class="grid">
-    <div>
-      <div class="card" style="margin-bottom:16px">
-        <h2>预设节点 <span class="badge" id="presetCount">0</span><span class="spacer"></span>
-          <label style="font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center;text-transform:none">
-            <input type="checkbox" id="presetEnabled" style="width:auto"> 启用托管</label>
-          <button id="btnPresetTick" style="padding:4px 10px;font-size:11px">立即巡检</button>
-        </h2>
-        <div id="presetList" class="plist"></div>
-        <div class="phint" id="presetHint">按顺序从上到下尝试：第 1 个可用就用它；不可用顺延下一个；全部不可用则回落「自动选优」。
-          在下方节点行点 <b>＋</b> 加入预设。</div>
-        <div class="row" style="margin-top:10px">
-          <div style="flex:1"><label class="lbl">巡检间隔(秒)</label><input id="presetCheck" type="number" min="15" step="5"></div>
-          <div style="flex:1"><label class="lbl">可用阈值(ms)</label><input id="presetMax" type="number" min="200" step="100"></div>
-          <button id="btnPresetSave" style="align-self:flex-end">保存</button>
-        </div>
+    <!-- 卡片 1: 当前节点 -->
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="k">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          当前出口节点
+        </span>
       </div>
-
-      <div class="card">
-        <h2>节点 <span class="badge" id="nCount">0</span><span class="spacer"></span>
-          <label style="font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center;text-transform:none">
-            <input type="checkbox" id="showBlack" style="width:auto"> 含已拉黑<b id="blackCount" style="color:#ff9b9b;font-weight:500"></b></label>
-          <label style="font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center;text-transform:none">
-            <input type="checkbox" id="onlyAlive" style="width:auto"> 只看可用</label>
-        </h2>
-        <div class="list" id="nodes"></div>
-        <div class="hint">点节点 = 手动指定（会暂停预设托管）；「自动」= 内核按延迟自动选最快。
-          行尾 <b>＋</b> 加入预设，<b>×</b> 拉黑。勾「含已拉黑」可把拉黑的节点找回来并<b>恢复</b>。</div>
+      <div class="v" id="sCur">—</div>
+      <div class="stat-sub">
+        <span>节点总数: <b id="nCount" style="color:var(--txt)">0</b></span>
+        <span style="color:var(--dim)">分流自动就绪</span>
       </div>
     </div>
 
+    <!-- 卡片 2: 出口 IP -->
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="k">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+          公网出口 IP
+        </span>
+        <button id="btnCopyIp" class="icon-btn-mini" title="点击复制 IP">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </div>
+      <div class="v mono" id="sIp">—</div>
+      <div class="stat-sub">
+        <span>代理链路出口</span>
+        <span style="color:var(--dim)">每5轮智能探活</span>
+      </div>
+    </div>
+
+    <!-- 卡片 3: 网络延迟 -->
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="k">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          实时往返延迟
+        </span>
+      </div>
+      <div class="v" id="sLat">—</div>
+      <div class="stat-sub">
+        <span>gstatic.com 握手探测</span>
+        <span style="color:var(--dim)">延迟 ≤ 200ms 为佳</span>
+      </div>
+    </div>
+
+    <!-- 卡片 4: 运行与分道流量 -->
+    <div class="stat-card stat-traffic">
+      <div class="stat-card-top">
+        <span class="k">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          运行时长 / 实时流量
+        </span>
+        <span class="v mono" id="sUp" style="font-size:13px;color:var(--dim)">—</span>
+      </div>
+      <div class="traffic-rates">
+        <div class="tsplit">
+          <div class="tr total">
+            <span class="cur"></span><span class="k">总计</span>
+            <span class="v">↑<b id="tUp">0 B</b> ↓<b id="tDn">0 B</b></span>
+          </div>
+          <div class="tr">
+            <span class="dotd"></span><span class="k">直连</span>
+            <span class="v">↑<b id="dUp">0 B</b> ↓<b id="dDn">0 B</b></span>
+          </div>
+          <div class="tr">
+            <span class="dotp"></span><span class="k">代理</span>
+            <span class="v">↑<b id="pUp">0 B</b> ↓<b id="pDn">0 B</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="tsbar" title="本秒 直连/代理 占比（不含 LAN·DNS·被拦等其它流量）">
+        <i class="d" id="barD" style="width:0"></i>
+        <i class="p" id="barP" style="width:0"></i>
+      </div>
+      <div class="tstoday" id="todayTxt">今日 直连 — / 代理 —</div>
+      <canvas id="spark" width="300" height="76"></canvas>
+      <div class="tslinks">
+        <a data-cls="direct">直连明细</a>
+        <a data-cls="proxy">代理明细</a>
+      </div>
+      <div id="connList"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 左侧列：预设节点 & 节点列表 -->
     <div>
-      <div class="card" style="margin-bottom:16px">
-        <h2>订阅</h2>
+      <!-- 预设节点 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>预设节点 <span class="badge" id="presetCount">0</span></h2>
+          <span class="spacer"></span>
+          <label class="switch-lbl" style="text-transform:none">
+            <input type="checkbox" id="presetEnabled">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>启用托管</span>
+          </label>
+          <button id="btnPresetTick" class="btn-sm" style="margin-left:6px">立即巡检</button>
+        </div>
+        <div id="presetList" class="plist"></div>
+        <div class="phint" id="presetHint">按顺序从上到下尝试：第 1 个可用就用它；不可用顺延下一个；全部不可用则回落「自动选优」。在下方节点行点 <b>＋</b> 加入预设。</div>
+        <div class="row" style="margin-top:14px;align-items:flex-end">
+          <div style="flex:1">
+            <label class="lbl">巡检间隔 (秒)</label>
+            <input id="presetCheck" type="number" min="15" step="5">
+          </div>
+          <div style="flex:1">
+            <label class="lbl">可用阈值 (ms)</label>
+            <input id="presetMax" type="number" min="200" step="100">
+          </div>
+          <button id="btnPresetSave" style="padding:7px 16px">保存预设</button>
+        </div>
+      </div>
+
+      <!-- 节点选择 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>全部节点</h2>
+          <span class="spacer"></span>
+          <div class="filter-pills">
+            <label class="switch-lbl">
+              <input type="checkbox" id="onlyAlive">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>只看可用</span>
+            </label>
+            <label class="switch-lbl" style="margin-left:4px">
+              <input type="checkbox" id="showBlack">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>含已拉黑<b id="blackCount" style="color:#f87171;font-weight:600"></b></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="search-box">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="nodeSearch" placeholder="搜索节点名称、地区、协议...">
+          </div>
+        </div>
+
+        <div class="list" id="nodes"></div>
+        <div class="hint">点击节点即手动指定（会暂停预设托管）；「自动」由内核按延迟智能选优。行尾 <b>＋</b> 加入预设，<b>×</b> 拉黑此节点。</div>
+      </div>
+    </div>
+
+    <!-- 右侧列：订阅、设置、日志 -->
+    <div>
+      <!-- 订阅管理 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>节点订阅</h2>
+        </div>
         <label class="lbl">订阅地址</label>
-        <div class="row"><input id="subUrl" placeholder="https://... 或 http://IP:port/s/xxxx">
-          <button id="btnSub" class="primary" style="flex:0 0 auto">更新</button></div>
+        <div class="row">
+          <input id="subUrl" placeholder="https://... 或 http://IP:port/s/xxxx">
+          <button id="btnSub" class="primary" style="flex:0 0 auto">更新</button>
+        </div>
         <div class="row" style="margin-top:6px">
           <button id="btnImport" style="flex:1">粘贴链接导入</button>
           <button id="btnReapply" style="flex:0 0 auto">重载配置</button>
@@ -221,32 +921,61 @@
         <div id="subInfo"></div>
       </div>
 
-      <div class="card" style="margin-bottom:16px">
-        <h2>设置</h2>
-        <div class="row">
-          <div style="flex:1"><label class="lbl">本地端口 (mixed)</label><input id="mixedPort" type="number"></div>
-          <div style="flex:1"><label class="lbl">测速间隔</label>
-            <select id="testInterval"><option value="1m">1 分钟</option><option value="3m">3 分钟</option>
-              <option value="5m">5 分钟</option><option value="10m">10 分钟</option></select></div>
+      <!-- 系统设置 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>面板设置</h2>
         </div>
-        <div class="row" style="margin-top:8px">
-          <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)">
-            <input type="checkbox" id="autoHeal" style="width:auto"> 假死自动重载</label>
-          <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)">
-            <input type="checkbox" id="autoStart" style="width:auto"> 面板启动即拉起</label>
-          <button id="btnSave" style="margin-left:auto">保存</button>
+        <div class="row">
+          <div style="flex:1">
+            <label class="lbl">本地端口 (mixed)</label>
+            <input id="mixedPort" type="number">
+          </div>
+          <div style="flex:1">
+            <label class="lbl">测速间隔</label>
+            <select id="testInterval">
+              <option value="1m">1 分钟</option>
+              <option value="3m">3 分钟</option>
+              <option value="5m">5 分钟</option>
+              <option value="10m">10 分钟</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:12px">
+          <label class="switch-lbl">
+            <input type="checkbox" id="autoHeal">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>假死自动重载</span>
+          </label>
+          <label class="switch-lbl">
+            <input type="checkbox" id="autoStart">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>面板启动即拉起</span>
+          </label>
+          <button id="btnSave" class="primary" style="margin-left:auto;padding:6px 14px">保存设置</button>
         </div>
         <div id="adminHint" class="hint"></div>
       </div>
 
-      <div class="card">
-        <h2>内核日志 <span class="spacer"></span>
-          <button id="btnClearLog" style="padding:3px 9px;font-size:11px">清屏</button></h2>
+      <!-- 内核日志 -->
+      <div class="card terminal-card">
+        <div class="card-header">
+          <div class="terminal-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <h2>内核日志</h2>
+          <span class="spacer"></span>
+          <button id="btnCopyLog" class="btn-sm" title="复制所有日志">复制</button>
+          <button id="btnClearLog" class="btn-sm" style="margin-left:4px">清屏</button>
+        </div>
         <div class="logs" id="logs"></div>
       </div>
     </div>
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -255,8 +984,30 @@ const fmtB = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' 
   : n < 1073741824 ? (n/1048576).toFixed(1) + ' MB' : (n/1073741824).toFixed(2) + ' GB';
 let S = { running:false, nodes:[], settings:{} }, timer=null, testing=false;
 
-function toast(msg, bad){ const t=$('#toast'); t.textContent=msg; t.className='toast show'+(bad?' bad':'');
-  clearTimeout(t._h); t._h=setTimeout(()=>t.className='toast',2200); }
+// 地区代码解析与样式适配
+function getRegion(name) {
+  if (!name) return { code: 'NODE', cls: 'reg-other' };
+  if (/日本|东京|大阪|川口|JP|Japan/i.test(name)) return { code: 'JP', cls: 'reg-jp' };
+  if (/香港|HK|Hong\s*Kong/i.test(name)) return { code: 'HK', cls: 'reg-hk' };
+  if (/美国|洛杉矶|硅谷|波特兰|西雅图|芝加哥|US|United\s*States/i.test(name)) return { code: 'US', cls: 'reg-us' };
+  if (/新加坡|狮城|SG|Singapore/i.test(name)) return { code: 'SG', cls: 'reg-sg' };
+  if (/台湾|台北|台中|TW|Taiwan/i.test(name)) return { code: 'TW', cls: 'reg-tw' };
+  if (/韩国|首尔|KR|Korea/i.test(name)) return { code: 'KR', cls: 'reg-kr' };
+  if (/英国|伦敦|UK|United\s*Kingdom/i.test(name)) return { code: 'UK', cls: 'reg-uk' };
+  if (/德国|法兰克福|DE|Germany/i.test(name)) return { code: 'DE', cls: 'reg-de' };
+  if (/加拿大|CA|Canada/i.test(name)) return { code: 'CA', cls: 'reg-ca' };
+  if (/澳大利亚|悉尼|墨尔本|AU|Australia/i.test(name)) return { code: 'AU', cls: 'reg-au' };
+  return { code: 'GLO', cls: 'reg-other' };
+}
+
+function toast(msg, bad){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.className = 'toast', 2400);
+}
+
 async function api(path, opts){
   try {
     const r = await fetch(path, opts);
@@ -272,13 +1023,9 @@ const post = (p, body, timeoutMs = 30000) => {
     .finally(() => clearTimeout(t));
 };
 
-function latClass(d){ return d==null?'bad': d<300?'ok': d<800?'mid':'bad'; }
+function latClass(d){ return d==null?'bad': d<250?'ok': d<600?'mid':'bad'; }
 
-/* ---------- 全局任务条 + 按钮自锁 ----------
-   任何可能让用户等待的操作都走 runTask()：
-   - 期间按钮禁用并打上 data-busy 标记（连点无效，避免并发重载把内核搞乱）
-   - 页面顶部显示进度条 + 操作名 + 已耗时秒数（>5s 追加"较慢"提示，>45s 追加"内核重载较慢属正常"）
-   - 异常统一兜底提示，finally 一定解锁，不会出现按钮永久卡死 */
+/* ---------- 全局任务条 + 按钮自锁 ---------- */
 let TASK_N = 0, TASK_T0 = 0, TASK_TIMER = null, TASK_LABEL = '', TASK_SHOW = null;
 function taskPaint(){
   const sec = (Date.now() - TASK_T0) / 1000;
@@ -292,7 +1039,6 @@ function taskBegin(label){
   TASK_LABEL = label;
   $('#taskLabel').textContent = label;
   document.body.classList.add('busy');
-  // 400ms 内完成的操作不弹任务条，避免界面闪烁；超过就一定要让用户看见在跑什么
   if (!TASK_SHOW && !$('#taskbar').classList.contains('on')){
     TASK_SHOW = setTimeout(() => {
       TASK_SHOW = null;
@@ -311,7 +1057,7 @@ function taskEnd(){
 }
 async function runTask(label, btn, fn){
   if (btn){
-    if (btn.dataset.busy === '1') return null;   // 自锁：上一次还没跑完
+    if (btn.dataset.busy === '1') return null;
     btn.dataset.busy = '1';
     btn.disabled = true;
   }
@@ -332,49 +1078,81 @@ async function refresh(){
   if (st.error) return;
   S.running = st.status.running; S.settings = st.settings;
   const b = $('#state');
-  b.className = 'badge ' + (S.running?'run':'stop');
-  b.innerHTML = '<span class="dot"></span>' + (S.running ? '运行中 · '+(st.settings.mode==='tun'?'TUN':'系统代理')
-    : '已停止');
-  $('#btnToggle').textContent = S.running ? '停止' : '启动';
-  $('#btnToggle').className = S.running ? 'danger' : 'primary';
+  b.className = 'badge ' + (S.running ? 'run' : 'stop');
+  b.innerHTML = '<span class="dot"></span>' + (S.running ? '运行中 · ' + (st.settings.mode==='tun' ? 'TUN' : '系统代理') : '已停止');
+  
+  const toggleBtn = $('#btnToggle');
+  toggleBtn.innerHTML = S.running
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect></svg>停止`
+    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>启动`;
+  toggleBtn.className = S.running ? 'danger' : 'primary';
+
   $('#mode').value = st.settings.mode || 'system';
-  $('#sCur').textContent = st.current || '—';
+
+  // 当前节点显示
+  const curName = st.current || '—';
+  if (curName !== '—') {
+    const reg = getRegion(curName);
+    $('#sCur').innerHTML = `<span class="badge-reg ${reg.cls}">${reg.code}</span> <span title="${esc(curName)}">${esc(curName)}</span>`;
+  } else {
+    $('#sCur').textContent = '—';
+  }
   $('#current-tag') && ($('#current-tag').textContent = st.current || '');
-  $('#sLat').textContent = st.currentDelay != null ? st.currentDelay + ' ms' : '—';
-  $('#sLat').style.color = st.currentDelay!=null ? (st.currentDelay<300?'#22c55e':st.currentDelay<800?'#f59e0b':'#ef4444') : '';
-  const up = st.status.uptimeSec||0;
-  $('#sUp').textContent = S.running ? Math.floor(up/60)+'m'+(up%60)+'s' : '—';
+
+  // 延迟显示
+  if (st.currentDelay != null) {
+    const c = latClass(st.currentDelay);
+    const q = st.currentDelay < 150 ? '极佳' : st.currentDelay < 300 ? '良好' : st.currentDelay < 600 ? '普通' : '较慢';
+    $('#sLat').innerHTML = `${st.currentDelay} <small style="font-size:12px;font-weight:400;color:var(--muted)">ms</small> <span class="lat-badge ${c}">${q}</span>`;
+  } else {
+    $('#sLat').innerHTML = '—';
+  }
+
+  const up = st.status.uptimeSec || 0;
+  $('#sUp').textContent = S.running ? (Math.floor(up/60) + 'm ' + (up%60) + 's') : '—';
   $('#nCount').textContent = st.nodeCount;
+
   const dn = st.dns || { running: false, instances: [] };
   const dnAlive = (dn.instances || []).filter(x => x.alive).length;
   $('#dnsState').className = 'badge ' + (dnAlive >= 2 ? 'run' : (dnAlive > 0 ? '' : 'stop'));
   $('#dnsState').innerHTML = '<span class="dot"></span>DNS ' + dnAlive + '/2';
-  $('#ver').textContent = 'node ' + (st.settings.mode||'');
+  $('#ver').textContent = 'node ' + (st.settings.mode || '');
+
   const spx = st.sysproxy || {};
   const spxTxt = (!S.running || st.settings.mode === 'tun') ? ''
     : (spx.active && spx.managed
       ? ` · 系统代理已接管 127.0.0.1:${st.settings.mixedPort}`
       : ' · ⚠ 系统代理未接管');
-  $('#adminHint').textContent = (st.isAdmin ? '已以管理员运行（TUN 可用）' : '⚠ 非管理员运行：TUN 模式会失败，切「系统代理」即可') + spxTxt;
+  $('#adminHint').textContent = (st.isAdmin ? '已以管理员权限运行（TUN 模式可用）' : '⚠ 非管理员运行：TUN 模式会失败，切「系统代理」即可') + spxTxt;
+
   if(!$('#subUrl').value) $('#subUrl').value = st.settings.subUrl || '';
   if(!$('#mixedPort').value) $('#mixedPort').value = st.settings.mixedPort;
   if(!$('#testInterval').value) $('#testInterval').value = st.settings.testInterval || '3m';
   $('#autoHeal').checked = !!st.settings.autoHeal;
   $('#autoStart').checked = !!st.settings.autoStart;
+
   // 订阅信息
   const ui = st.userinfo, si = $('#subInfo');
   if (ui) {
-    const pct = Math.min(100, ui.usedRatio*100), exp = ui.expireAt ? new Date(ui.expireAt) : null;
-    si.innerHTML = `<div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
-      <div class="kv"><span>已用</span><b>${fmtB(ui.upload+ui.download)} / ${fmtB(ui.total)}</b></div>
-      <div class="kv"><span>到期</span><b>${exp?exp.toLocaleDateString():'—'}</b></div>
-      <div class="kv"><span>更新于</span><b>${st.subUpdatedAt?new Date(st.subUpdatedAt).toLocaleString():'—'}</b></div>`;
+    const pct = Math.min(100, ui.usedRatio * 100);
+    const exp = ui.expireAt ? new Date(ui.expireAt) : null;
+    si.innerHTML = `
+      <div class="sub-stats">
+        <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="kv"><span>已用流量</span><b>${fmtB(ui.upload + ui.download)} / ${fmtB(ui.total)} (${pct.toFixed(1)}%)</b></div>
+        <div class="kv"><span>到期时间</span><b>${exp ? exp.toLocaleDateString() : '—'}</b></div>
+        <div class="kv"><span>更新时间</span><b>${st.subUpdatedAt ? new Date(st.subUpdatedAt).toLocaleString() : '—'}</b></div>
+      </div>`;
   } else {
-    si.innerHTML = `<div class="kv"><span>节点</span><b>${st.nodeCount}</b></div>
-      <div class="kv"><span>更新于</span><b>${st.subUpdatedAt?new Date(st.subUpdatedAt).toLocaleString():'从未'}</b></div>`;
+    si.innerHTML = `
+      <div class="sub-stats">
+        <div class="kv"><span>节点数量</span><b>${st.nodeCount}</b></div>
+        <div class="kv"><span>更新时间</span><b>${st.subUpdatedAt ? new Date(st.subUpdatedAt).toLocaleString() : '从未'}</b></div>
+      </div>`;
   }
   if (st.subError) si.innerHTML += `<div class="hint" style="color:#f87171">${st.subError}</div>`;
-  // 出口 IP（每 5 轮取一次）
+
+  // 出口 IP（每 5 轮拉取一次）
   if (S.running && ++refresh.n % 5 === 1) {
     api('/api/exitip').then(r => { $('#sIp').textContent = r.ok ? r.ip : '探测失败'; });
   }
@@ -382,48 +1160,80 @@ async function refresh(){
 }
 refresh.n = 0;
 
+// 节点列表渲染（带本地即时搜索与精致地区徽章）
 async function loadNodes(){
   const r = await api('/api/nodes');
   if (!r.nodes) return;
   const only = $('#onlyAlive').checked;
   const showBlack = $('#showBlack').checked;
-  const rows = r.nodes.filter(n => !only || n.alive || n.selected);
+  const search = ($('#nodeSearch')?.value || '').trim().toLowerCase();
+
   const blacks = r.blacklisted || [];
   $('#blackCount').textContent = blacks.length ? '(' + blacks.length + ')' : '';
+
+  const rows = r.nodes.filter(n => {
+    if (only && !n.alive && !n.selected) return false;
+    if (search && !n.name.toLowerCase().includes(search) && !(n.server||'').toLowerCase().includes(search) && !(n.type||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
   const cur = r.auto;
   let html = `<div class="node ${cur==='auto'||!cur?'sel':''}" data-tag="auto">
-      <div class="bar ok"></div><div class="meta"><div class="nm">⚡ 自动选择（推荐）</div>
-      <div class="ad">按延迟自动选最快；节点失效自动漂移</div></div>
-      <span class="tag">AUTO</span><div class="lat ok">—</div></div>`;
+      <div class="bar ok"></div>
+      <span class="badge-reg reg-auto">AUTO</span>
+      <div class="meta">
+        <div class="nm">自动选择（推荐）</div>
+        <div class="ad">按延迟自动选最优节点；失效时自动平滑漂移</div>
+      </div>
+      <span class="tag">AUTO</span>
+      <div class="lat ok">—</div>
+    </div>`;
+
   if (showBlack && blacks.length) {
-    html += `<div class="hint" style="margin:10px 2px 6px;color:#ff9b9b">已拉黑（不参与自动选优/预设），点「恢复」重新放回：</div>`;
-    for (const n of blacks) {
-      html += `<div class="node deadrow" data-tag="${encodeURIComponent(n.tag)}" style="opacity:.72">
-        <div class="bar bad"></div>
-        <div class="meta"><div class="nm" style="text-decoration:line-through">${n.name}</div>
-          <div class="ad">${n.server}:${n.port}</div></div>
-        <span class="tag">${n.type}</span>
-        <div class="lat bad">已拉黑</div>
-        <button class="r" title="恢复此节点" style="opacity:1;background:#14251a;color:#7ee2a8">恢复</button></div>`;
+    const filteredBlacks = blacks.filter(n => !search || n.name.toLowerCase().includes(search) || (n.server||'').toLowerCase().includes(search));
+    if (filteredBlacks.length) {
+      html += `<div class="hint" style="margin:10px 4px 6px;color:#f87171;font-weight:500">已拉黑节点（不参与选优/预设），点「恢复」放回队列：</div>`;
+      for (const n of filteredBlacks) {
+        const reg = getRegion(n.name);
+        html += `<div class="node deadrow" data-tag="${encodeURIComponent(n.tag)}" style="opacity:.68">
+          <div class="bar bad"></div>
+          <span class="badge-reg ${reg.cls}">${reg.code}</span>
+          <div class="meta">
+            <div class="nm" style="text-decoration:line-through;color:var(--muted)">${n.name}</div>
+            <div class="ad">${n.server}:${n.port}</div>
+          </div>
+          <span class="tag">${n.type}</span>
+          <div class="lat bad">已拉黑</div>
+          <button class="r btn-sm" title="恢复此节点" style="background:rgba(16,185,129,0.15);color:#34d399;border-color:transparent">恢复</button>
+        </div>`;
+      }
+      html += `<div class="hint" style="margin:12px 4px 4px;color:var(--dim)">↓ 正常节点</div>`;
     }
-    html += `<div class="hint" style="margin:12px 2px 2px;color:var(--dim)">↓ 以下为正常节点</div>`;
   }
+
   for (const n of rows) {
     const c = latClass(n.delay);
+    const reg = getRegion(n.name);
     html += `<div class="node ${n.selected?'sel':''}" data-tag="${encodeURIComponent(n.tag)}">
       <div class="bar ${c}"></div>
-      <div class="meta"><div class="nm">${n.name}</div>
-        <div class="ad">${n.server}:${n.port}</div></div>
+      <span class="badge-reg ${reg.cls}">${reg.code}</span>
+      <div class="meta">
+        <div class="nm">${n.name}</div>
+        <div class="ad">${n.server}:${n.port}</div>
+      </div>
       <span class="tag">${n.type}</span>
-      <div class="lat ${c}">${n.delay!=null?n.delay+' ms':'失效'}</div>
-      <button class="p" title="加入预设队列">＋</button>
-      <button class="x" title="拉黑此节点">×</button></div>`;
+      <div class="lat ${c}">${n.delay!=null ? n.delay+' ms' : '失效'}</div>
+      <div class="node-actions">
+        <button class="p" title="加入预设队列">＋</button>
+        <button class="x" title="拉黑此节点">×</button>
+      </div>
+    </div>`;
   }
+
   $('#nodes').innerHTML = html;
   $('#nodes').querySelectorAll('.node').forEach(el => {
     el.onclick = (e) => {
       const tag = decodeURIComponent(el.dataset.tag);
-      // 恢复
       if (e.target.classList.contains('r')) {
         e.stopPropagation();
         return runTask('恢复节点 ' + tag, null, async () => {
@@ -453,7 +1263,7 @@ async function loadNodes(){
           toast('已加入预设 #' + list.length + '：' + tag);
         });
       }
-      if (el.classList.contains('deadrow')) return;   // 已拉黑行不触发切换
+      if (el.classList.contains('deadrow')) return;
       return runTask('切换节点 ' + tag, null, async () => {
         const res = await post('/api/select', { name: tag }, 45000);
         toast(res.ok ? '已切换到 ' + tag + (res.presetDisabled ? '（预设托管已暂停）' : '') : '切换失败：' + (res.error || ''), !res.ok);
@@ -483,19 +1293,21 @@ function renderPresets(snap) {
 
   const el = $('#presetList');
   if (!snap.list.length) {
-    el.innerHTML = '<div class="pempty">还没有预设节点 · 在下方节点行点 ＋ 加入</div>';
+    el.innerHTML = '<div class="pempty">暂无预设节点 · 在下方节点行点 <b>＋</b> 即可加入优先轮询队列</div>';
   } else {
     el.innerHTML = snap.list.map((it, i) => {
       const isCur = snap.current === it.tag;
       const cls = 'pitem' + (isCur ? ' on' : '') + (it.exists ? '' : ' dead');
       const stat = !it.exists ? '已失效' : (isCur ? '★ 当前' : '待命');
       const sc = !it.exists ? 'bad' : (isCur ? 'ok' : 'mid');
+      const reg = getRegion(it.tag);
       return `<div class="${cls}" data-i="${i}">
         <span class="pnum">${i + 1}</span>
+        <span class="badge-reg ${reg.cls}">${reg.code}</span>
         <span class="pname" title="${it.tag}">${it.tag}</span>
         <span class="pstat ${sc}">${stat}</span>
-        <button data-act="up" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button data-act="down" ${i === snap.list.length - 1 ? 'disabled' : ''}>↓</button>
+        <button data-act="up" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
+        <button data-act="down" ${i === snap.list.length - 1 ? 'disabled' : ''} title="下移">↓</button>
         <button data-act="del" title="移出预设">×</button>
       </div>`;
     }).join('');
@@ -519,8 +1331,7 @@ function renderPresets(snap) {
   else if (!lr) msg = '托管已开启，等待第一次巡检…';
   else if (lr.mode === 'preset') msg = `✅ 上次巡检：钉住「${lr.tag}」${lr.delay}ms${lr.kept ? '（保持未变）' : '（已切换）'} · 共巡检 ${snap.ticks} 次`;
   else msg = `⚠ 上次巡检：预设节点全部不可用 → 已回落「自动选优」· 共巡检 ${snap.ticks} 次`;
-  $('#presetHint').innerHTML = msg +
-    '<br>规则：从上到下取第一个可用（延迟 ≤ 阈值）的节点；不可用顺延；全部不可用则回落自动选优。';
+  $('#presetHint').innerHTML = msg + '<br>规则：从上到下取第一个可用（延迟 ≤ 阈值）的节点；不可用顺延；全部不可用则回落自动选优。';
 }
 
 $('#presetEnabled').onchange = (e) => {
@@ -559,7 +1370,7 @@ async function loadPresets() {
   if (r && r.list) renderPresets(r);
 }
 
-// 后台重载跟踪：订阅/导入/启动后内核在后台重启，这里轮询到就绪再提示，避免按钮一直转圈
+// 后台重载跟踪
 async function waitReload(what, maxMs = 180000){
   toast(`${what}：内核正在启动/重载，约 1-2 分钟…`);
   const t0 = Date.now();
@@ -652,13 +1463,24 @@ $('#btnSave').onclick = () => runTask('保存设置', $('#btnSave'), async () =>
   if (r.reloading) { toast('已保存，正在重载内核…'); await waitReload('设置生效'); }
   else { toast('已保存'); refresh(); }
 });
+
 $('#btnClearLog').onclick = () => { $('#logs').textContent = ''; };
+$('#btnCopyLog').onclick = () => {
+  const text = $('#logs').innerText;
+  if (!text) { toast('暂无日志可复制'); return; }
+  navigator.clipboard.writeText(text).then(() => toast('日志已复制到剪贴板')).catch(() => toast('复制失败', true));
+};
+$('#btnCopyIp').onclick = () => {
+  const ip = $('#sIp').textContent.trim();
+  if (!ip || ip === '—' || ip === '探测失败') { toast('暂无有效 IP'); return; }
+  navigator.clipboard.writeText(ip).then(() => toast('出口 IP 已复制：' + ip)).catch(() => toast('复制失败', true));
+};
+
 $('#onlyAlive').onchange = loadNodes;
 $('#showBlack').onchange = loadNodes;
+$('#nodeSearch').oninput = loadNodes;
 
-// 连接级噪音折叠：TUN 入站的 reset / forcibly closed / wsarecv 超时 是客户端或远端
-// 主动断开连接的正常结果（浏览器取消、CDN 切流、长连接闲置被挂断），不是内核故障。
-// 默认折叠成一行，避免整屏红色掩盖真正的面板级错误。
+// 日志折叠与过滤
 let LOG_ITEMS = [], noiseOpen = false;
 const NOISE_RE = /inbound\/tun\[tun-in\].*(connection reset by peer|forcibly closed by the remote host|wsarecv|wsasend|i\/o timeout)/i;
 const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -692,7 +1514,7 @@ async function loadLogs(){
   renderLogs();
 }
 
-// 流量 SSE：直连 / 代理 分道（/api/traffic-split，1s 一帧）
+// 流量 SSE：直连 / 代理 分道
 let splitES = null, splitGot = false, detailCls = '';
 
 function paintSpark(hist){
@@ -706,15 +1528,35 @@ function paintSpark(hist){
   const peak = Math.max(1, ...hist.map(x => Math.max(x.du + x.dd, x.pu + x.pd)));
   const X = (i) => (i / (Math.max(1, hist.length - 1))) * (w - 2) + 1;
   const Y = (v) => h - 2 - (v / peak) * (h - 6);
-  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+
+  // 网格底线
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, h - 1.5); ctx.lineTo(w, h - 1.5); ctx.stroke();
-  const line = (pick, color) => {
-    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.5 * dpr; ctx.lineJoin = 'round';
+
+  // 面积图与平滑线绘制
+  const drawLine = (pick, strokeColor, fillColor) => {
+    ctx.beginPath();
+    hist.forEach((x, i) => { const v = pick(x); i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
+    ctx.lineTo(w - 1, h - 1.5);
+    ctx.lineTo(1, h - 1.5);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, fillColor);
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     hist.forEach((x, i) => { const v = pick(x); i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
     ctx.stroke();
   };
-  line(x => x.pu + x.pd, '#4f8cff');   // 代理
-  line(x => x.du + x.dd, '#22c55e');   // 直连
+
+  drawLine(x => x.pu + x.pd, '#3b82f6', 'rgba(59, 130, 246, 0.2)');   // 代理 (蓝)
+  drawLine(x => x.du + x.dd, '#10b981', 'rgba(16, 185, 129, 0.2)');   // 直连 (绿)
 }
 
 function paintConns(d){
@@ -746,13 +1588,14 @@ function paintSplit(d){
   paintConns(d);
 }
 
-// 旧接口兜底：只显示总计（新接口不可用时）
 function legacyTraffic(){
   try {
     const es = new EventSource('/api/traffic');
     es.onmessage = (e) => {
-      try { const d = JSON.parse(e.data);
-        $('#tUp').textContent = fmtB(d.up || 0) + '/s'; $('#tDn').textContent = fmtB(d.down || 0) + '/s';
+      try {
+        const d = JSON.parse(e.data);
+        $('#tUp').textContent = fmtB(d.up || 0) + '/s';
+        $('#tDn').textContent = fmtB(d.down || 0) + '/s';
       } catch {}
     };
     es.onerror = () => { es.close(); };
