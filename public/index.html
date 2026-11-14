@@ -973,6 +973,10 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
         测速
       </button>
+      <button id="btnSpeed" title="实测当前节点真实带宽（下载 5MB 计时，不是延迟）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+        带宽
+      </button>
     </div>
   </header>
 
@@ -1215,6 +1219,8 @@ const $ = (s) => document.querySelector(s);
 const fmtB = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB'
   : n < 1073741824 ? (n/1048576).toFixed(1) + ' MB' : (n/1073741824).toFixed(2) + ' GB';
 let S = { running:false, nodes:[], settings:{} }, timer=null, testing=false;
+// 最近一次真实带宽采样：{ tag, mbps, at }。延迟绿 ≠ 能用，限速节点必须靠它暴露
+let speedSample = null;
 
 // 地区代码解析与样式适配
 function getRegion(name) {
@@ -1337,7 +1343,11 @@ async function refresh(){
   if (st.currentDelay != null) {
     const c = latClass(st.currentDelay);
     const q = st.currentDelay < 150 ? '极佳' : st.currentDelay < 300 ? '良好' : st.currentDelay < 600 ? '普通' : '较慢';
-    $('#sLat').innerHTML = `${st.currentDelay} <small style="font-size:12px;font-weight:400;color:var(--muted)">ms</small> <span class="lat-badge ${c}">${q}</span>`;
+    // 带宽采样只对"采样时的那台节点"有效，切节点后自动作废
+    const spd = (speedSample && speedSample.tag === st.current)
+      ? ` <span class="lat-badge ${speedSample.mbps >= 1 ? 'ok' : speedSample.mbps >= 0.3 ? 'mid' : 'bad'}" title="实测真实吞吐（下载 5MB 计时）">${speedSample.mbps} MB/s</span>`
+      : '';
+    $('#sLat').innerHTML = `${st.currentDelay} <small style="font-size:12px;font-weight:400;color:var(--muted)">ms</small> <span class="lat-badge ${c}">${q}</span>${spd}`;
   } else {
     $('#sLat').innerHTML = '—';
   }
@@ -1651,13 +1661,33 @@ $('#btnTest').onclick = () => {
   if (testing) return;
   const btn = $('#btnTest');
   const old = btn.textContent;
-  return runTask('测速（逐个节点，失败会等超时）', btn, async () => {
+  return runTask('测速（逐个节点，超时会自动重试一次）', btn, async () => {
     testing = true; btn.textContent = '测速中…';
     try {
-      const r = await post('/api/test', {}, 120000);
+      const r = await post('/api/test', {}, 180000);
       if (!r.ok) toast(r.error || '测速失败', true);
-      else toast(`测速完成：${(r.results || []).filter(x => x.delay != null).length}/${(r.results || []).length} 个可用`);
+      else {
+        const retried = (r.results || []).filter(x => x.retried && x.delay != null).length;
+        toast(`测速完成：${r.alive != null ? r.alive : (r.results || []).filter(x => x.delay != null).length}/${r.total || (r.results || []).length} 个可用${retried ? `（${retried} 个靠重试救回，5s 一刀切会误判）` : ''}`);
+      }
     } finally { testing = false; btn.textContent = old; loadNodes(); }
+  });
+};
+
+// 带宽测速：延迟只是"通不通"，这里测"快不快"
+$('#btnSpeed').onclick = () => {
+  const btn = $('#btnSpeed');
+  const old = btn.textContent;
+  return runTask('带宽测速（经当前节点下载 5MB 计时，最长 30s）', btn, async () => {
+    btn.textContent = '测速中…';
+    try {
+      const r = await post('/api/speedtest', {}, 60000);
+      if (!r.ok) { toast(`带宽测速失败：${r.error || ('HTTP ' + (r.code || 0))}`, true); return; }
+      speedSample = { tag: r.tag, mbps: r.mbps, at: Date.now() };
+      const verdict = r.mbps >= 1 ? '优秀' : r.mbps >= 0.3 ? '可用' : '偏慢（疑似限速）';
+      toast(`当前节点 ${r.tag || ''} 带宽 ${r.mbps} MB/s · ${verdict}（${(r.bytes / 1048576).toFixed(1)}MB / ${(r.ms / 1000).toFixed(1)}s）`);
+      refresh();
+    } finally { btn.textContent = old; }
   });
 };
 
