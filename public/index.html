@@ -1657,21 +1657,46 @@ $('#mode').onchange = () => {
     await waitReload('模式切换');
   });
 };
-$('#btnTest').onclick = () => {
+// 两阶段测速：点一下即启动，前端只轮询进度——阶段1 先用短超时把"马上能用"的捞出来，
+// 阶段2 才对判死的节点长超时复测；全程不占用选择逻辑，测速中照样能切节点上网。
+$('#btnTest').onclick = async () => {
   if (testing) return;
   const btn = $('#btnTest');
-  const old = btn.textContent;
-  return runTask('测速（逐个节点，超时会自动重试一次）', btn, async () => {
-    testing = true; btn.textContent = '测速中…';
-    try {
-      const r = await post('/api/test', {}, 180000);
-      if (!r.ok) toast(r.error || '测速失败', true);
-      else {
-        const retried = (r.results || []).filter(x => x.retried && x.delay != null).length;
-        toast(`测速完成：${r.alive != null ? r.alive : (r.results || []).filter(x => x.delay != null).length}/${r.total || (r.results || []).length} 个可用${retried ? `（${retried} 个靠重试救回，5s 一刀切会误判）` : ''}`);
+  const old = btn.innerHTML;
+  testing = true; btn.disabled = true;
+  const r = await post('/api/test', {}, 20000);
+  if (!r.ok) { testing = false; btn.disabled = false; btn.innerHTML = old; toast(r.error || '测速启动失败', true); return; }
+  taskBegin('两阶段测速：阶段1 短超时快判 → 阶段2 多次重试捞回（期间可正常切节点/上网）');
+  let announced = false;
+  let refreshTick = 0;
+  const h = setInterval(async () => {
+    const s = await api('/api/test/status');
+    const st = s && s.state;
+    if (!st) return;
+    if (st.phase === 'phase1') {
+      btn.textContent = `初判 ${st.phase1.done}/${st.phase1.total}`;
+      return;
+    }
+    if (st.phase === 'phase2') {
+      if (!announced) {
+        announced = true;
+        toast(`阶段1 完成：${st.phase1.alive}/${st.phase1.total} 个立即可用，现在就能点选（其余 ${st.phase2.pending} 个正在后台重试捞回）`);
       }
-    } finally { testing = false; btn.textContent = old; loadNodes(); }
-  });
+      btn.textContent = `捞回 ${st.phase2.rescued}/${st.phase2.pending}`;
+      // 边测边刷新（每 5s）：捞回一个就点亮一个，不用等全部结束
+      refreshTick++;
+      if (refreshTick === 1 || refreshTick % 5 === 0) loadNodes();
+      return;
+    }
+    if (st.phase === 'done' || st.phase === 'error') {
+      clearInterval(h); taskEnd();
+      testing = false; btn.disabled = false; btn.innerHTML = old;
+      const lr = st.lastResult || {};
+      if (st.phase === 'error') toast('测速出错：' + (st.error || ''), true);
+      else toast(`测速完成：阶段1 ${lr.phase1Alive}/${lr.total} 立即可用 · 长测速捞回 ${lr.rescued} 个 · 最终 ${lr.alive}/${lr.total} 可用`);
+      loadNodes();
+    }
+  }, 1000);
 };
 
 // 带宽测速：延迟只是"通不通"，这里测"快不快"

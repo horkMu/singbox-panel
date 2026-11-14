@@ -84,6 +84,86 @@ let sub = readJson(SUBS_FILE, { nodes: [], updatedAt: null, userinfo: null, erro
 // 用户点「测速」后列表必须立刻反映这次结果（否则会以为测速没生效），5 分钟内优先于 history。
 const manualDelay = new Map();
 const MANUAL_TTL = 5 * 60 * 1000;
+
+// 阶段2 备用测速端点：单端点被墙/抖动时轮换，避免把"端点不通"误判成"节点不通"。
+// 注意：sing-box 1.9.x 内核把 Clash delay 测试超时硬顶在 ~5s，所以阶段2 的"捞回"
+// 手段是【多次重试 + 端点轮换】，而不是加大超时（timeout>5000 无效，实测仍在 5s 返回）。
+const TEST_ENDPOINTS = [
+  'https://www.gstatic.com/generate_204',
+  'https://cp.cloudflare.com/generate_204',
+  'https://connectivitycheck.gstatic.com/generate_204',
+];
+
+// 两阶段测速状态机（可被前端轮询，测速期间不影响选节点/上网）：
+//   阶段1 fast = 短超时 + 高并发，先把"现在就能用"的名单快速给出来；
+//   阶段2 slow = 只对阶段1 判死的节点做多次重试 + 端点轮换捞回，消除并发抢占/单端点被墙造成的假红。
+const testState = {
+  running: false, phase: 'idle', error: null,
+  startedAt: 0, finishedAt: 0,
+  phase1: { timeoutMs: 3000, conc: 10, total: 0, done: 0, alive: 0 },
+  phase2: { timeoutMs: 4000, conc: 3, attempts: 3, pending: 0, done: 0, rescued: 0, rescuedTags: [] },
+  lastResult: null,
+};
+
+async function runTestPhased() {
+  const nodes = activeNodes();
+  Object.assign(testState, { running: true, phase: 'phase1', error: null, startedAt: Date.now(), finishedAt: 0, lastResult: null });
+  testState.phase1 = { timeoutMs: 3000, conc: 10, total: nodes.length, done: 0, alive: 0 };
+  testState.phase2 = { timeoutMs: 4000, conc: 3, attempts: 3, pending: 0, done: 0, rescued: 0, rescuedTags: [] };
+
+  const failed = [];
+  const results = [];
+  const stamp = () => Date.now();
+
+  // 阶段1：短超时，尽快给出可用名单（慢节点先判死，交给阶段2 捞）
+  for (let i = 0; i < nodes.length; i += testState.phase1.conc) {
+    const batch = nodes.slice(i, i + testState.phase1.conc);
+    await Promise.all(batch.map(async (n) => {
+      const d = await core.delay(n.tag, settings.testUrl, testState.phase1.timeoutMs);
+      testState.phase1.done++;
+      results.push({ tag: n.tag, delay: d, phase: 1 });
+      if (d == null) { failed.push(n.tag); return; }
+      testState.phase1.alive++;
+      manualDelay.set(n.tag, { delay: d, at: stamp(), source: 'fast' });
+    }));
+  }
+
+  // 阶段2：对阶段1 判死的节点做「多次重试 + 端点轮换」捞回误判。
+  // 内核对单次 delay 有 ~5s 硬顶，加大 timeout 无效，所以靠重试次数和端点多样性取胜。
+  testState.phase = 'phase2';
+  testState.phase2.pending = failed.length;
+  const endpoints = [settings.testUrl, ...TEST_ENDPOINTS.filter((u) => u !== settings.testUrl)];
+  for (let i = 0; i < failed.length; i += testState.phase2.conc) {
+    const batch = failed.slice(i, i + testState.phase2.conc);
+    await Promise.all(batch.map(async (tag) => {
+      let d = null;
+      let usedUrl = null;
+      for (let k = 0; k < testState.phase2.attempts; k++) {
+        const url = endpoints[k % endpoints.length];
+        d = await core.delay(tag, url, testState.phase2.timeoutMs);
+        if (d != null) { usedUrl = url; break; }
+      }
+      testState.phase2.done++;
+      const hit = results.find((r) => r.tag === tag);
+      if (hit) { hit.delay = d; hit.phase = 2; if (usedUrl) hit.endpoint = usedUrl; }
+      if (d != null) {
+        testState.phase2.rescued++;
+        testState.phase2.rescuedTags.push(tag);
+        manualDelay.set(tag, { delay: d, at: stamp(), source: 'slow' });
+      } else {
+        // 三次尝试（三个不同端点）都不通才算死
+        manualDelay.set(tag, { delay: null, at: stamp(), source: 'slow' });
+      }
+    }));
+  }
+
+  const total = results.length;
+  const alive = results.filter((r) => r.delay != null).length;
+  Object.assign(testState, {
+    running: false, phase: 'done', finishedAt: Date.now(),
+    lastResult: { total, alive, phase1Alive: testState.phase1.alive, rescued: testState.phase2.rescued, results },
+  });
+}
 let presets = null;   // 节点就绪后初始化（见文件末尾）
 let lastSelect = 'auto';
 
@@ -567,29 +647,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: r.ok, error: r.ok ? null : r.body, presetDisabled: r.ok && !!(presets && !presets.state.enabled) });
     }
 
-    // ---- 测速 ----
+    // ---- 测速（两阶段，异步：立即返回，前端轮询进度；测速期间选节点/上网不受影响）----
     if (path === '/api/test' && req.method === 'POST') {
       if (!core.running) return sendJson(res, 200, { ok: false, error: '内核未运行' });
       if (applyBusy()) return sendJson(res, 200, { ok: false, error: '内核正在重载，请等重载完成后再测速' });
-      const nodes = activeNodes();
-      const results = [];
-      // 并发从 6 降到 3：并发抢占会让"能连的慢节点"抢不到带宽被判死（实测 8 并发/5s 会把 3 个健康节点误判为失效）
-      const CONC = 3;
-      for (let i = 0; i < nodes.length; i += CONC) {
-        const batch = nodes.slice(i, i + CONC);
-        const r = await Promise.all(batch.map(async (n) => {
-          // 首次 8s，超时再确认一次 12s：单次抖动不该直接定性为"失效"
-          let delay = await core.delay(n.tag, settings.testUrl, 8000);
-          const retried = delay == null;
-          if (retried) delay = await core.delay(n.tag, settings.testUrl, 12000);
-          return { tag: n.tag, delay, retried };
-        }));
-        results.push(...r);
-      }
-      const alive = results.filter((x) => x.delay != null).length;
-      // 写回缓存，让节点列表与本次测速结果一致
-      for (const r of results) manualDelay.set(r.tag, { delay: r.delay, at: Date.now() });
-      return sendJson(res, 200, { ok: true, results, alive, total: results.length });
+      if (testState.running) return sendJson(res, 200, { ok: true, alreadyRunning: true, state: testState });
+      runTestPhased().catch((e) => {
+        Object.assign(testState, { running: false, phase: 'error', error: String(e?.message || e), finishedAt: Date.now() });
+      });
+      return sendJson(res, 200, { ok: true, started: true, state: testState });
+    }
+    // 进度轮询：阶段1 结束即可用；阶段2 边跑边回填
+    if (path === '/api/test/status') {
+      return sendJson(res, 200, { ok: true, state: testState });
     }
 
     // ---- 带宽测速（真实吞吐，不是延迟）----
