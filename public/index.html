@@ -930,6 +930,101 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.bad { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(36, 16, 24, 0.95); }
+
+  /* ---- 配置面板 Tab 切换 ---- */
+  .config-tabs {
+    display: flex;
+    gap: 2px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 2px;
+    flex: 1;
+  }
+  .config-tab {
+    flex: 1;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+    transition: all 0.18s var(--ease-spring);
+    box-shadow: none;
+    text-align: center;
+  }
+  .config-tab:hover {
+    color: var(--txt);
+    background: rgba(255, 255, 255, 0.06);
+    transform: none;
+  }
+  .config-tab.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--txt);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  .config-panel { display: none; }
+  .config-panel.active { display: block; animation: cfgFade 0.18s ease; }
+  @keyframes cfgFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- 节点排序控件 ---- */
+  .sort-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .sort-bar .sort-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-right: 4px;
+    flex: 0 0 auto;
+  }
+  .sort-btn {
+    padding: 3px 9px;
+    font-size: 11px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--dim);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: none;
+    font-weight: 500;
+  }
+  .sort-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--txt);
+    border-color: rgba(255, 255, 255, 0.12);
+    transform: none;
+  }
+  .sort-btn.active {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #93c5fd;
+  }
+
+  /* ---- 地区分组标题 ---- */
+  .region-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    letter-spacing: 0.5px;
+  }
+  .region-group-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
 </style>
 </head>
 <body>
@@ -1085,8 +1180,14 @@
         <div class="filter-row">
           <div class="search-box">
             <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="nodeSearch" placeholder="搜索节点名称、地区、协议...">
+            <input type="text" id="nodeSearch" placeholder="搜索节点名 / 地区 / 协议… (按 / 聚焦)">
           </div>
+        </div>
+        <div class="sort-bar">
+          <span class="sort-label">排序</span>
+          <button class="sort-btn active" data-sort="delay">延迟 ↑</button>
+          <button class="sort-btn" data-sort="name">名称</button>
+          <button class="sort-btn" data-sort="region">地区分组</button>
         </div>
 
         <div class="list" id="nodes"></div>
@@ -1140,57 +1241,57 @@
         <div id="connList"></div>
       </div>
 
-      <!-- 订阅管理 -->
+      <!-- 订阅 & 设置 (Tab 切换) -->
       <div class="card">
         <div class="card-header">
-          <h2>节点订阅</h2>
-        </div>
-        <label class="lbl">订阅地址</label>
-        <div class="row">
-          <input id="subUrl" placeholder="https://... 或 http://IP:port/s/xxxx">
-          <button id="btnSub" class="primary" style="flex:0 0 auto">更新</button>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <button id="btnImport" style="flex:1">粘贴链接导入</button>
-          <button id="btnReapply" style="flex:0 0 auto">重载配置</button>
-        </div>
-        <div id="subInfo"></div>
-      </div>
-
-      <!-- 系统设置 -->
-      <div class="card">
-        <div class="card-header">
-          <h2>面板设置</h2>
-        </div>
-        <div class="row">
-          <div style="flex:1">
-            <label class="lbl">本地端口 (mixed)</label>
-            <input id="mixedPort" type="number">
-          </div>
-          <div style="flex:1">
-            <label class="lbl">测速间隔</label>
-            <select id="testInterval">
-              <option value="1m">1 分钟</option>
-              <option value="3m">3 分钟</option>
-              <option value="5m">5 分钟</option>
-              <option value="10m">10 分钟</option>
-            </select>
+          <div class="config-tabs">
+            <button class="config-tab active" data-tab="sub">节点订阅</button>
+            <button class="config-tab" data-tab="settings">面板设置</button>
           </div>
         </div>
-        <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:12px">
-          <label class="switch-lbl">
-            <input type="checkbox" id="autoHeal">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-            <span>假死自动重载</span>
-          </label>
-          <label class="switch-lbl">
-            <input type="checkbox" id="autoStart">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-            <span>面板启动即拉起</span>
-          </label>
-          <button id="btnSave" class="primary" style="margin-left:auto;padding:6px 14px">保存设置</button>
+        <div class="config-panel active" id="panel-sub">
+          <label class="lbl">订阅地址</label>
+          <div class="row">
+            <input id="subUrl" placeholder="https://... 或 http://IP:port/s/xxxx">
+            <button id="btnSub" class="primary" style="flex:0 0 auto">更新</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button id="btnImport" style="flex:1">粘贴链接导入</button>
+            <button id="btnReapply" style="flex:0 0 auto">重载配置</button>
+          </div>
+          <div id="subInfo"></div>
         </div>
-        <div id="adminHint" class="hint"></div>
+        <div class="config-panel" id="panel-settings">
+          <div class="row">
+            <div style="flex:1">
+              <label class="lbl">本地端口 (mixed)</label>
+              <input id="mixedPort" type="number">
+            </div>
+            <div style="flex:1">
+              <label class="lbl">测速间隔</label>
+              <select id="testInterval">
+                <option value="1m">1 分钟</option>
+                <option value="3m">3 分钟</option>
+                <option value="5m">5 分钟</option>
+                <option value="10m">10 分钟</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:12px">
+            <label class="switch-lbl">
+              <input type="checkbox" id="autoHeal">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>假死自动重载</span>
+            </label>
+            <label class="switch-lbl">
+              <input type="checkbox" id="autoStart">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>面板启动即拉起</span>
+            </label>
+            <button id="btnSave" class="primary" style="margin-left:auto;padding:6px 14px">保存设置</button>
+          </div>
+          <div id="adminHint" class="hint"></div>
+        </div>
       </div>
 
       <!-- 内核日志 -->
@@ -1236,6 +1337,19 @@ function getRegion(name) {
   if (/加拿大|CA|Canada/i.test(name)) return { code: 'CA', cls: 'reg-ca' };
   if (/澳大利亚|悉尼|墨尔本|AU|Australia/i.test(name)) return { code: 'AU', cls: 'reg-au' };
   return { code: 'GLO', cls: 'reg-other' };
+}
+
+let nodeSort = 'delay'; // 'delay' | 'name' | 'region'
+function regionFullName(code) {
+  const m = { JP:'日本', HK:'香港', US:'美国', SG:'新加坡', TW:'台湾', KR:'韩国', UK:'英国', DE:'德国', CA:'加拿大', AU:'澳大利亚', GLO:'其他地区' };
+  return m[code] || code;
+}
+function fmtUptime(s) {
+  if (!s) return '0s';
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (d > 0) return d + 'd ' + h + 'h ' + m + 'm';
+  if (h > 0) return h + 'h ' + m + 'm ' + sec + 's';
+  return m + 'm ' + sec + 's';
 }
 
 function toast(msg, bad){
@@ -1353,7 +1467,7 @@ async function refresh(){
   }
 
   const up = st.status.uptimeSec || 0;
-  $('#sUp').textContent = S.running ? (Math.floor(up/60) + 'm ' + (up%60) + 's') : '—';
+  $('#sUp').textContent = S.running ? fmtUptime(up) : '—';
   $('#nCount').textContent = st.nodeCount;
 
   const dn = st.dns || { running: false, instances: [] };
@@ -1421,6 +1535,25 @@ async function loadNodes(){
     return true;
   });
 
+  // 排序
+  if (nodeSort === 'delay') {
+    rows.sort((a, b) => {
+      if (a.alive !== b.alive) return a.alive ? -1 : 1;
+      if (a.delay == null && b.delay == null) return 0;
+      if (a.delay == null) return 1;
+      if (b.delay == null) return -1;
+      return a.delay - b.delay;
+    });
+  } else if (nodeSort === 'name') {
+    rows.sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+  } else if (nodeSort === 'region') {
+    rows.sort((a, b) => {
+      const ra = getRegion(a.name).code, rb = getRegion(b.name).code;
+      if (ra !== rb) return ra.localeCompare(rb);
+      return (a.delay || 9999) - (b.delay || 9999);
+    });
+  }
+
   const cur = r.auto;
   let html = `<div class="node ${cur==='auto'||!cur?'sel':''}" data-tag="auto">
       <div class="bar ok"></div>
@@ -1455,9 +1588,14 @@ async function loadNodes(){
     }
   }
 
+  let lastRegionCode = '';
   for (const n of rows) {
     const c = latClass(n.delay);
     const reg = getRegion(n.name);
+    if (nodeSort === 'region' && reg.code !== lastRegionCode) {
+      lastRegionCode = reg.code;
+      html += `<div class="region-group-header"><span class="badge-reg ${reg.cls}">${reg.code}</span>${regionFullName(reg.code)}</div>`;
+    }
     html += `<div class="node ${n.selected?'sel':''}" data-tag="${encodeURIComponent(n.tag)}">
       <div class="bar ${c}"></div>
       <span class="badge-reg ${reg.cls}">${reg.code}</span>
@@ -1474,8 +1612,10 @@ async function loadNodes(){
     </div>`;
   }
 
-  $('#nodes').innerHTML = html;
-  $('#nodes').querySelectorAll('.node').forEach(el => {
+  const _nodeEl = $('#nodes'), _prevScroll = _nodeEl.scrollTop;
+  _nodeEl.innerHTML = html;
+  _nodeEl.scrollTop = _prevScroll;
+  _nodeEl.querySelectorAll('.node').forEach(el => {
     el.onclick = (e) => {
       const tag = decodeURIComponent(el.dataset.tag);
       if (e.target.classList.contains('r')) {
@@ -2199,6 +2339,33 @@ if (btnCloseDetail) {
     renderDetailInspector('manual');
   };
 }
+
+// ---- 配置面板 Tab 切换 ----
+document.querySelectorAll('.config-tab').forEach(btn => {
+  btn.onclick = () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.config-tab').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.config-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+  };
+});
+
+// ---- 节点排序 ----
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.onclick = () => {
+    nodeSort = btn.dataset.sort;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+    loadNodes();
+  };
+});
+
+// ---- 键盘快捷键 ----
+document.addEventListener('keydown', (e) => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    if (e.key === 'Escape') { document.activeElement.blur(); }
+    return;
+  }
+  if (e.key === '/') { e.preventDefault(); $('#nodeSearch').focus(); }
+});
 
 refresh(); loadLogs(); loadPresets(); traffic();
 pollClashConnections();
