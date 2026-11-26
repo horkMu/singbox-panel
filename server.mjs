@@ -320,23 +320,36 @@ function compile() {
 }
 
 async function applyConfig() {
-  await ensurePortFree(settings.mixedPort);
-  const cfg = compile();
-  writeJson(RUNTIME_FILE, cfg);
-  await core.start(RUNTIME_FILE, cfg);
-  // 系统代理：system 模式自动写入 WinINET（+WinHTTP），其它模式撤掉避免残留
+  // 分步计时：卡在哪一步必须能从日志读出来（2026-11-27 那次自愈有 653s 完全无日志）
+  const marks = [];
+  const step = async (label, fn) => {
+    const t0 = Date.now();
+    try { return await fn(); }
+    finally { marks.push(`${label} ${((Date.now() - t0) / 1000).toFixed(1)}s`); }
+  };
   try {
-    if (settings.mode === 'system') await sysproxy.enable(settings.mixedPort);
-    else if (sysproxy.server || existsSync(join(DATA, 'sysproxy-backup.json'))) await sysproxy.disable();
-  } catch (e) { core.push('warn', `系统代理设置失败: ${e.message}`); }
-  // 内核刚起来时 selector 是空的：预设托管优先，其次恢复上次手动选择
-  setTimeout(() => { cleanTunDns().catch(() => { }); }, 6000);
-  if (presets && presets.state.enabled) {
-    setTimeout(() => { presets.tick().catch(() => { }); }, 1200);
-  } else if (lastSelect && lastSelect !== 'auto') {
-    setTimeout(() => core.select('proxy', lastSelect).catch(() => { }), 800);
+    await step('ensurePortFree', () => ensurePortFree(settings.mixedPort));
+    const cfg = compile();
+    await step('writeRuntime', async () => writeJson(RUNTIME_FILE, cfg));
+    await step('core.start', () => core.start(RUNTIME_FILE, cfg));
+    // 内核刚起来时 selector 是空的：预设托管优先，其次恢复上次手动选择
+    setTimeout(() => { cleanTunDns().catch(() => { }); }, 6000);
+    if (presets && presets.state.enabled) {
+      setTimeout(() => { presets.tick().catch(() => { }); }, 1200);
+    } else if (lastSelect && lastSelect !== 'auto') {
+      setTimeout(() => core.select('proxy', lastSelect).catch(() => { }), 800);
+    }
+    // 系统代理：system 模式自动写入 WinINET（+WinHTTP），其它模式撤掉避免残留
+    await step('sysproxy', async () => {
+      try {
+        if (settings.mode === 'system') await sysproxy.enable(settings.mixedPort);
+        else if (sysproxy.server || existsSync(join(DATA, 'sysproxy-backup.json'))) await sysproxy.disable();
+      } catch (e) { core.push('warn', `系统代理设置失败: ${e.message}`); }
+    });
+    return core.status();
+  } finally {
+    core.push('info', `[stage] applyConfig mode=${settings.mode} | ${marks.join(' | ')}`);
   }
-  return core.status();
 }
 
 // 后台重载：订阅更新/节点导入后不要卡住 HTTP 请求。
@@ -355,6 +368,11 @@ function scheduleReload(why = '') {
 // 两次 applyConfig 交叉执行会互踩（ensurePortFree/killStrays/cleanupTun/TUN 重建），
 // 结果是内核半死、端口占住、面板看起来"卡住"。重复请求复用同一个 in-flight Promise。
 let applyInflight = null;
+// 在一次重载进行中被请求、但还没真正落地的模式。
+// 原实现里 applyInflight 复用会让新的 mode 静默丢弃：settings.json 已改成 system，
+// runtime.json / 实际内核还跑着旧模式（2026-11-27 00:25 就是这个状态，用户以为切了其实没切）。
+let pendingMode = null;
+
 function applyConfigOnce(why = '重载') {
   if (applyInflight) {
     core.push('warn', `内核重载已在进行中，本次「${why}」复用同一次操作`);
@@ -370,7 +388,15 @@ function applyConfigOnce(why = '重载') {
       core.push('warn', `内核重载失败（${why}）: ${e.message}`);
       throw e;
     })
-    .finally(() => { applyInflight = null; });
+    .finally(() => {
+      applyInflight = null;
+      const queued = pendingMode;
+      pendingMode = null;
+      if (queued) {
+        core.push('info', `补跑一次重载以应用模式「${queued}」`);
+        applyConfigOnce(`应用模式 ${queued}`).catch(() => { });
+      }
+    });
   return applyInflight;
 }
 const applyBusy = () => !!applyInflight;
@@ -444,7 +470,8 @@ async function healTick() {
   const p = await probeExit();
   if (p.ok) { healFails = 0; return; }
   healFails++;
-  core.push('warn', `健康检查失败 ${healFails}/2 (${p.reason})`);
+  const st = core.status();
+  core.push('warn', `健康检查失败 ${healFails}/2 (${p.reason}) kernel=pid ${st.pid ?? '-'} uptime=${st.uptimeSec}s restarts=${st.restarts}`);
   if (healFails < 2) return;
   healFails = 0;
   core.push('warn', '连续失败 -> 自动重载内核');
@@ -455,16 +482,19 @@ async function healTick() {
 let tunDnsTimer = null;
 function startTunDnsTimer() {
   if (tunDnsTimer) clearInterval(tunDnsTimer);
-  // 20 秒一次：sing-box 重建 TUN / 网卡重新枚举都会把 172.19.0.2 写回来
+  // 20 秒一次：sing-box 重建 TUN / 网卡重新枚举都会把 172.19.0.2 写回来。
+  // 原来写成 10000（注释却说 20 秒），高频起 powershell 会与内核初始化抢 CPU。
   tunDnsTimer = setInterval(() => {
     if (core.running) cleanTunDns().catch(() => { });
-  }, 10000);
+  }, 20000);
   if (tunDnsTimer.unref) tunDnsTimer.unref();
 }
 
 function startHealTimer() {
   if (healTimer) clearInterval(healTimer);
-  healTimer = setInterval(() => { healTick().catch(() => { }); }, 60000);
+  // 30 秒一探：TUN 模式下内核假死 = 整机断网，连续 2 次失败才自愈，
+  // 60s 周期意味着最长 2 分钟断网才动，用户感知就是"突然不能用"。
+  healTimer = setInterval(() => { healTick().catch(() => { }); }, 30000);
 }
 
 // ---------- HTTP 工具 ----------
@@ -612,12 +642,14 @@ const server = http.createServer(async (req, res) => {
     // 同步 await 会让前端一直转圈，所以立即返回 {starting:true}，由前端轮询 /api/status 到就绪。
     if (path === '/api/start' && req.method === 'POST') {
       const b = await readBody(req);
+      const reused = applyBusy();
+      // 上一次重载还没落地时的 mode 变更不能丢：挂到 pendingMode，等 in-flight 结束后补跑
+      if (reused && b.mode && b.mode !== settings.mode) pendingMode = b.mode;
       if (b.mode) settings.mode = b.mode;
       if (b.mixedPort) settings.mixedPort = Number(b.mixedPort);
       writeJson(SETTINGS_FILE, settings);
-      const reused = applyBusy();
       applyConfigOnce('启动/切换模式').then(() => startHealTimer()).catch(() => { });
-      return sendJson(res, 200, { ok: true, starting: true, reloading: true, reused });
+      return sendJson(res, 200, { ok: true, starting: true, reloading: true, reused, queued: reused && !!pendingMode });
     }
     if (path === '/api/stop' && req.method === 'POST') {
       await core.stop();
