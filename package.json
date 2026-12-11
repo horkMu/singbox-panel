@@ -1,0 +1,27 @@
+{
+  "name": "singbox-panel",
+  "version": "1.0.0",
+  "description": "本地 Web 控制面板 + sing-box 内核守护：管节点、管模式、管自愈，零 npm 依赖",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32"
+  ],
+  "keywords": [
+    "sing-box",
+    "proxy",
+    "tun",
+    "web-ui",
+    "windows",
+    "clash",
+    "urltest"
+  ],
+  "license": "GPL-3.0",
+  "dependencies": {}
+}

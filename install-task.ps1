@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
   install-task.ps1 — 把 sing-box 面板注册成开机自启的计划任务
 
@@ -15,7 +15,8 @@
 [CmdletBinding()]
 param(
   [string]$TaskName = 'SingboxPanel',
-  [string]$Root     = 'E:\works\object\singbox-panel',
+  # 默认就用脚本所在目录，整个目录搬到别处也能直接跑
+  [string]$Root     = $(if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }),
   [switch]$Now,
   [switch]$Uninstall
 )
