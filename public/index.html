@@ -1508,7 +1508,7 @@ async function refresh(){
         <div class="kv"><span>更新时间</span><b>${st.subUpdatedAt ? new Date(st.subUpdatedAt).toLocaleString() : '从未'}</b></div>
       </div>`;
   }
-  if (st.subError) si.innerHTML += `<div class="hint" style="color:#f87171">${st.subError}</div>`;
+  if (st.subError) si.innerHTML += `<div class="hint" style="color:#f87171">${esc(st.subError)}</div>`;
 
   // 出口 IP（每 5 轮拉取一次）
   if (S.running && ++refresh.n % 5 === 1) {
@@ -1715,7 +1715,7 @@ function renderPresets(snap) {
   else if (!lr) msg = '托管已开启，等待第一次巡检…';
   else if (lr.mode === 'preset') msg = `✅ 上次巡检：钉住「${lr.tag}」${lr.delay}ms${lr.kept ? '（保持未变）' : '（已切换）'} · 共巡检 ${snap.ticks} 次`;
   else msg = `⚠ 上次巡检：预设节点全部不可用 → 已回落「自动选优」· 共巡检 ${snap.ticks} 次`;
-  $('#presetHint').innerHTML = msg + '<br>规则：从上到下取第一个可用（延迟 ≤ 阈值）的节点；不可用顺延；全部不可用则回落自动选优。';
+  $('#presetHint').innerHTML = esc(msg) + '<br>规则：从上到下取第一个可用（延迟 ≤ 阈值）的节点；不可用顺延；全部不可用则回落自动选优。';
 }
 
 $('#presetEnabled').onchange = (e) => {
@@ -1912,7 +1912,8 @@ $('#nodeSearch').oninput = loadNodes;
 // 日志折叠与过滤
 let LOG_ITEMS = [], noiseOpen = false;
 const NOISE_RE = /inbound\/tun\[tun-in\].*(connection reset by peer|forcibly closed by the remote host|wsarecv|wsasend|i\/o timeout)/i;
-const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]);
 const stamp = (t) => new Date(t).toLocaleTimeString();
 function renderLogs(){
   const el = $('#logs');

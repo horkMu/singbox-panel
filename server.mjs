@@ -11,8 +11,8 @@
 
 import http from 'node:http';
 import https from 'node:https';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, createReadStream, statSync } from 'node:fs';
-import { join, resolve, extname, dirname } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exec as nodeExec, execFile } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
@@ -24,6 +24,7 @@ import { DnsProxyManager } from './lib/dnsproxy.mjs';
 import { PresetManager } from './lib/presets.mjs';
 import { SysProxyManager } from './lib/sysproxy.mjs';
 import { TrafficSplitter } from './lib/traffic.mjs';
+import { HttpError, panelUrl, readBody, serveStatic } from './lib/panel-http.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const BIN = join(ROOT, 'bin', 'sing-box.exe');
@@ -172,6 +173,9 @@ function httpGet(url, { timeout = 15000, useProxy = false, viaPort = 0 } = {}) {
   return new Promise((res) => {
     let u;
     try { u = new URL(url); } catch (e) { return res({ ok: false, error: 'URL 非法' }); }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') {
+      return res({ ok: false, error: '仅支持 HTTP / HTTPS 地址' });
+    }
     const isHttps = u.protocol === 'https:';
     const opts = {
       method: 'GET',
@@ -179,33 +183,34 @@ function httpGet(url, { timeout = 15000, useProxy = false, viaPort = 0 } = {}) {
       timeout,
     };
 
-    const done = (r) => res(r);
-    if (useProxy && viaPort) {
-      // 通过本机 HTTP 代理（sing-box mixed）取订阅
-      const p = http.request({
-        host: '127.0.0.1', port: viaPort, method: 'GET',
-        path: url, headers: { Host: u.host, 'user-agent': 'v2rayN/6.42', accept: '*/*' },
-        timeout,
-      }, (r) => {
-        let d = '';
-        r.setEncoding('utf8');
-        r.on('data', (c) => (d += c));
-        r.on('end', () => done({ ok: r.statusCode < 400, status: r.statusCode, text: d, headers: r.headers }));
+    const onResponse = (r) => {
+      const chunks = [];
+      let size = 0;
+      r.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > 8 * 1024 * 1024) {
+          res({ ok: false, error: '订阅响应超过 8 MiB' });
+          r.destroy();
+          return;
+        }
+        chunks.push(chunk);
       });
-      p.on('timeout', () => { p.destroy(); done({ ok: false, error: '超时' }); });
-      p.on('error', (e) => done({ ok: false, error: e.message }));
-      p.end();
-      return;
-    }
-    const mod = isHttps ? https : http;
-    const req = mod.request(u, { ...opts, rejectUnauthorized: false }, (r) => {
-      let d = '';
-      r.setEncoding('utf8');
-      r.on('data', (c) => (d += c));
-      r.on('end', () => done({ ok: r.statusCode < 400, status: r.statusCode, text: d, headers: r.headers }));
-    });
-    req.on('timeout', () => { req.destroy(); done({ ok: false, error: '超时' }); });
-    req.on('error', (e) => done({ ok: false, error: e.message }));
+      r.on('error', (e) => res({ ok: false, error: e.message }));
+      r.on('end', () => res({
+        ok: r.statusCode < 400, status: r.statusCode,
+        text: Buffer.concat(chunks, size).toString('utf8'), headers: r.headers,
+      }));
+    };
+    const req = useProxy && viaPort
+      ? http.request({
+        ...opts, host: '127.0.0.1', port: viaPort, path: url,
+        headers: { ...opts.headers, Host: u.host },
+      }, onResponse)
+      : (isHttps ? https : http).request(u, opts, onResponse);
+    const deadline = setTimeout(() => req.destroy(new Error('超时')), timeout);
+    req.on('close', () => clearTimeout(deadline));
+    req.on('timeout', () => req.destroy(new Error('超时')));
+    req.on('error', (e) => res({ ok: false, error: e.message }));
     req.end();
   });
 }
@@ -503,46 +508,13 @@ function sendJson(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(body);
 }
-function readBody(req, limit = 2 * 1024 * 1024) {
-  return new Promise((res) => {
-    const chunks = [];
-    let len = 0;
-    req.on('data', (c) => {
-      chunks.push(c); len += c.length;
-      if (len > limit) req.destroy();
-    });
-    req.on('end', () => {
-      // 必须先 Buffer.concat 再整体按 utf8 解码：逐 chunk 转字符串会把中文切成乱码
-      const raw = Buffer.concat(chunks).toString('utf8');
-      try { res(raw ? JSON.parse(raw) : {}); } catch { res({}); }
-    });
-  });
-}
-const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
-};
-
-function serveStatic(req, res) {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (p === '/' || p === '') p = '/index.html';
-  const file = join(PUBLIC, p.replace(/^\/+/, ''));
-  if (!file.startsWith(PUBLIC) || !existsSync(file) || !statSync(file).isFile()) {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('404'); return;
-  }
-  res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream' });
-  createReadStream(file).pipe(res);
-}
-
 // ---------- 路由 ----------
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://127.0.0.1');
-  const path = url.pathname;
-  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-
   try {
-    if (!path.startsWith('/api/')) return serveStatic(req, res);
+    const url = panelUrl(req);
+    const path = url.pathname;
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    if (!path.startsWith('/api/')) return await serveStatic(PUBLIC, path, req, res);
 
     // ---- 状态 ----
     if (path === '/api/status') {
@@ -580,13 +552,15 @@ const server = http.createServer(async (req, res) => {
       const proxySel = ps && ps['proxy'] ? ps['proxy'].now : null;
       const autoNow = ps && ps['auto'] ? ps['auto'].now : null;
       const effective = proxySel === 'auto' ? autoNow : proxySel;
+      const autoTags = new Set(ps?.auto?.all || []);
+      const now = Date.now();
       const list = nodes.map((n) => {
         const t = ps ? ps[n.tag] : null;
         const hist = t?.history || [];
         const last = hist.length ? hist[hist.length - 1] : null;
         // 手动测速（5 分钟内）优先于内核 urltest 的历史，避免"刚测完 18 个可用、列表还显示 14"
         const m = manualDelay.get(n.tag);
-        const delay = (m && Date.now() - m.at < MANUAL_TTL) ? m.delay : (last ? last.delay : null);
+        const delay = (m && now - m.at < MANUAL_TTL) ? m.delay : (last ? last.delay : null);
         return {
           tag: n.tag, name: n.name, type: n.type, server: n.server, port: n.port,
           raw: n.raw,
@@ -594,7 +568,7 @@ const server = http.createServer(async (req, res) => {
           // 3000ms 以上基本等于不可用（实测这类节点页面都打不开），不再当成"可用"
           alive: delay != null && delay > 0 && delay < 3000,
           selected: effective === n.tag,
-          inAuto: !!(ps && ps['auto'] && (ps['auto'].all || []).includes(n.tag)),
+          inAuto: autoTags.has(n.tag),
         };
       });
       return sendJson(res, 200, {
@@ -870,6 +844,8 @@ const server = http.createServer(async (req, res) => {
 
     return sendJson(res, 404, { ok: false, error: 'unknown api' });
   } catch (e) {
+    if (res.headersSent || res.destroyed) return;
+    if (e instanceof HttpError) return sendJson(res, e.status, { ok: false, error: e.message });
     return sendJson(res, 500, { ok: false, error: String(e?.message || e) });
   }
 });
