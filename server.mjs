@@ -198,7 +198,7 @@ function httpGet(url, { timeout = 15000, useProxy = false, viaPort = 0 } = {}) {
       return;
     }
     const mod = isHttps ? https : http;
-    const req = mod.request(u, { ...opts, rejectUnauthorized: false }, (r) => {
+    const req = mod.request(u, opts, (r) => {
       let d = '';
       r.setEncoding('utf8');
       r.on('data', (c) => (d += c));
